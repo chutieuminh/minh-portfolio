@@ -1,0 +1,109 @@
+name: portfolio
+
+x-backend-environment: &backend-environment
+  NODE_ENV: production
+  SITE_URL: https://${DOMAIN:?Set DOMAIN}
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+  TRUST_PROXY: ${NGINX_PROXY_IP:-172.31.238.10}
+  UPLOAD_DIR: /data/uploads
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-portfolio}
+      MYSQL_USER: ${MYSQL_USER:-portfolio}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+      TZ: UTC
+    command: ["--default-time-zone=+00:00", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes: [mysql-data:/var/lib/mysql]
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" -D \"$$MYSQL_DATABASE\" -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 35s
+  migrate:
+    image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE}
+    profiles: [ops]
+    command: ["node", "dist/migrate.js"]
+    environment:
+      <<: *backend-environment
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:-${DATABASE_URL}}
+    networks: [database]
+    depends_on:
+      mysql: { condition: service_healthy }
+  backend:
+    image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    stop_grace_period: 25s
+    environment:
+      <<: *backend-environment
+      ANALYTICS_ENABLED: ${ANALYTICS_ENABLED:-false}
+      ANALYTICS_RETENTION_DAYS: ${ANALYTICS_RETENTION_DAYS:-90}
+      GITHUB_USERNAME: ${GITHUB_USERNAME:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      CLAMD_HOST: ${CLAMD_HOST:-}
+      CLAMD_PORT: ${CLAMD_PORT:-3310}
+    volumes: [uploads:/data/uploads]
+    networks: [database, api-gateway]
+    depends_on:
+      mysql: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+  frontend:
+    image: ${FRONTEND_IMAGE:?Set FRONTEND_IMAGE}
+    restart: unless-stopped
+    init: true
+    environment:
+      INTERNAL_API_BASE_URL: http://nginx:8080/api/v1
+    networks: [web-gateway]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+  nginx:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+      NGINX_ENVSUBST_FILTER: "^DOMAIN$"
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/nginx/portfolio.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${TLS_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
+    networks:
+      web-gateway: {}
+      api-gateway:
+        ipv4_address: ${NGINX_PROXY_IP:-172.31.238.10}
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/internal-ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  database: { internal: true }
+  web-gateway: {}
+  api-gateway:
+    ipam:
+      config:
+        - subnet: ${API_GATEWAY_SUBNET:-172.31.238.0/24}
+
+volumes:
+  mysql-data: {}
+  uploads: {}

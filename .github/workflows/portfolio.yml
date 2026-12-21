@@ -1,0 +1,110 @@
+name: Portfolio CI and release
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        type: boolean
+        default: false
+        description: Deploy to the configured production environment
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test-ci-only
+          MYSQL_DATABASE: portfolio_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysql -h 127.0.0.1 -uroot -ptest-ci-only -e 'SELECT 1'"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npm run lint && npm run typecheck && npm test && npm run build
+        working-directory: backend
+      - run: npm audit --audit-level=moderate
+        working-directory: backend
+      - run: npm run db:migrate && npm run test:integration
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          DATABASE_URL: mysql://root:test-ci-only@127.0.0.1:3306/portfolio_test
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint && npm run typecheck && npm run build
+        working-directory: frontend
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: frontend
+
+  images:
+    needs: verify
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      prefix: ${{ steps.refs.outputs.prefix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: refs
+        run: printf 'prefix=ghcr.io/%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: ${{ steps.refs.outputs.prefix }}/backend:${{ github.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          build-args: NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://tranngocminh.com' }}
+          tags: ${{ steps.refs.outputs.prefix }}/frontend:${{ github.sha }}
+
+  deploy:
+    needs: images
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: portfolio-production
+      cancel-in-progress: false
+    steps:
+      - name: Deploy approved image versions
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USERNAME: ${{ secrets.VPS_USER }}
+          PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          IMAGE_PREFIX: ${{ needs.images.outputs.prefix }}
+        run: |
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$HOST_KEYS" > "$ssh_dir/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -i "$ssh_dir/key" "$USERNAME@$HOST" "cd /opt/portfolio && bash deploy/scripts/deploy.sh '$GITHUB_SHA' '$IMAGE_PREFIX'"

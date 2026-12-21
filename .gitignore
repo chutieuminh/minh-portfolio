@@ -1,0 +1,12 @@
+node_modules/
+.next/
+dist/
+.env
+.env.*
+!.env.example
+uploads/
+backups/
+.mysql-test/
+*.tsbuildinfo
+.deploy.lock
+.restore.*.lock
