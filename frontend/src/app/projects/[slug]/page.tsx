@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
+import type { ApiResponse } from '@/types/api';
+import type { Project } from '@/types/domain';
 import { CaseStudyClient } from '@/components/projects/CaseStudyClient';
 import { pageLocale, pageMetadata, publicApi } from '@/lib/api/server';
 
@@ -23,5 +25,15 @@ export default async function ProjectCaseStudyPage({ params, searchParams }: Pag
     const match = result.headers.get('Location')?.match(/^\/api\/v1\/projects\/([a-z0-9-]+)(?:\?|$)/);
     if (match?.[1]) permanentRedirect('/projects/' + match[1] + (locale === 'vi' ? '?lang=vi' : ''));
   }
-  return <CaseStudyClient slug={slug} />;
+  let initialData: { project: Project; related: Project[] } | undefined;
+  if (result?.ok) {
+    const envelope = (await result.json().catch(() => null)) as ApiResponse<{
+      project: Project;
+      related: Project[];
+    }> | null;
+    if (envelope?.success) {
+      initialData = envelope.data;
+    }
+  }
+  return <CaseStudyClient slug={slug} initialData={initialData} />;
 }

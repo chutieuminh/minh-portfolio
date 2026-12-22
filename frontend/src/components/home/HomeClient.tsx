@@ -58,12 +58,18 @@ const EMPTY_GITHUB: GitHubActivityData = {
   recentRepos: [],
 };
 
-export function HomeClient() {
+export function HomeClient({
+  initialData,
+}: {
+  initialData?: Omit<HomeDataState, 'github'>;
+} = {}) {
   const { locale, t, localize } = useI18n();
   const cacheKey = `public:home:${locale}`;
   const cached = peekViewCache<HomeDataState>(cacheKey);
-  const [data, setData] = useState<HomeDataState | null>(() => cached ?? null);
-  const [loading, setLoading] = useState(() => !cached);
+  const seeded: HomeDataState | null =
+    cached ?? (initialData ? { ...initialData, github: EMPTY_GITHUB } : null);
+  const [data, setData] = useState<HomeDataState | null>(() => seeded);
+  const [loading, setLoading] = useState(() => !seeded);
   const [error, setError] = useState<string | null>(null);
 
   const pageRef = useRef<HTMLDivElement>(null);
@@ -72,7 +78,7 @@ export function HomeClient() {
   const portraitRef = useRef<HTMLDivElement>(null);
   const timelineLineRef = useRef<HTMLDivElement>(null);
   const timelineContainerRef = useRef<HTMLDivElement>(null);
-  const hasLoadedRef = useRef(Boolean(cached));
+  const hasLoadedRef = useRef(Boolean(seeded));
   const requestIdRef = useRef(0);
 
   const loadData = useCallback(async () => {
@@ -331,7 +337,7 @@ export function HomeClient() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/hero-portrait-cutout.png?v=2"
+            src="/images/hero-portrait-cutout.webp?v=2"
             alt={profile.fullName}
             loading="eager"
             fetchPriority="high"

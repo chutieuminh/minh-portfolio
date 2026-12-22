@@ -1,5 +1,13 @@
-import { pageLocale, pageMetadata } from '@/lib/api/server';
+import { pageLocale, pageMetadata, publicData, publicList } from '@/lib/api/server';
 import type { Metadata } from 'next';
+import type {
+  CertificationItem,
+  EducationItem,
+  ExperienceItem,
+  Profile,
+  Project,
+  SkillGroup,
+} from '@/types/domain';
 import { ResumeClient } from '@/components/resume/ResumeClient';
 
 const fallbackMetadata: Metadata = {
@@ -15,6 +23,24 @@ export async function generateMetadata({ searchParams }: {
   return pageMetadata('/resume', fallbackMetadata, await pageLocale(searchParams));
 }
 
-export default function ResumePage() {
-  return <ResumeClient />;
+export default async function ResumePage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const locale = await pageLocale(searchParams);
+  const [profile, skillGroups, experiences, education, certifications, projects] =
+    await Promise.all([
+      publicData<Profile>(`/profile?locale=${locale}`),
+      publicList<SkillGroup>('/skills', locale),
+      publicList<ExperienceItem>('/experiences', locale),
+      publicList<EducationItem>('/education', locale),
+      publicList<CertificationItem>('/certifications', locale),
+      publicList<Project>('/projects', locale),
+    ]);
+
+  const initialData =
+    profile && skillGroups && experiences && education && certifications && projects
+      ? { profile, skillGroups, experiences, education, certifications, projects }
+      : undefined;
+
+  return <ResumeClient initialData={initialData} />;
 }

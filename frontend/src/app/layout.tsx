@@ -108,6 +108,7 @@ export default async function RootLayout({
       className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} ${anton.variable}`}
     >
       <head>
+        <link rel="icon" href="/favicon.ico" sizes="64x64" type="image/x-icon" />
         {settings?.faviconUrl && <link rel="icon" href={settings.faviconUrl} />}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script

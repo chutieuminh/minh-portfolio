@@ -28,12 +28,13 @@ const CATEGORIES: Array<ProjectCategory | 'all'> = [
   'UI Engineering',
 ];
 
-export function ProjectsClient() {
+export function ProjectsClient({ initialProjects }: { initialProjects?: Project[] } = {}) {
   const { locale, t, localize } = useI18n();
   const cacheKey = `public:projects:${locale}`;
   const cached = peekViewCache<Project[]>(cacheKey);
-  const [projects, setProjects] = useState<Project[]>(() => cached ?? []);
-  const [loading, setLoading] = useState(() => !cached);
+  const seeded = cached ?? initialProjects ?? null;
+  const [projects, setProjects] = useState<Project[]>(() => seeded ?? []);
+  const [loading, setLoading] = useState(() => !seeded);
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
@@ -44,7 +45,7 @@ export function ProjectsClient() {
 
   const gridRef = useRef<HTMLDivElement>(null);
   const flipStateRef = useRef<Flip.FlipState | null>(null);
-  const hasLoadedRef = useRef(Boolean(cached));
+  const hasLoadedRef = useRef(Boolean(seeded));
   const requestIdRef = useRef(0);
 
   const loadProjects = useCallback(async () => {

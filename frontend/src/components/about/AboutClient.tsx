@@ -30,16 +30,17 @@ interface AboutData {
   certifications: CertificationItem[];
 }
 
-export function AboutClient() {
+export function AboutClient({ initialData }: { initialData?: AboutData } = {}) {
   const { locale, t, localize } = useI18n();
   const vi = locale === 'vi';
   const cacheKey = `public:about:${locale}`;
   const cached = peekViewCache<AboutData>(cacheKey);
-  const [data, setData] = useState<AboutData | null>(() => cached ?? null);
-  const [loading, setLoading] = useState(() => !cached);
+  const seeded = cached ?? initialData ?? null;
+  const [data, setData] = useState<AboutData | null>(() => seeded);
+  const [loading, setLoading] = useState(() => !seeded);
   const [error, setError] = useState<string | null>(null);
 
-  const hasLoadedRef = useRef(Boolean(cached));
+  const hasLoadedRef = useRef(Boolean(seeded));
   const requestIdRef = useRef(0);
 
   const loadData = useCallback(async () => {

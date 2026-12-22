@@ -11,15 +11,16 @@ import { cn } from '@/lib/cn';
 import { RevealSection } from '@/components/motion/RevealSection';
 import { Button, ErrorState, LoadingSkeleton } from '@/components/ui/Primitives';
 
-export function ResumeClient() {
+export function ResumeClient({ initialData }: { initialData?: ResumeData } = {}) {
   const { locale, t } = useI18n();
   const [cvLocale, setCvLocale] = useState<Locale>(locale);
   const localizeCv = (val: LocalizedText | null | undefined) => localizeResume(val, cvLocale);
   const cvText = dictionaries[cvLocale];
   const cacheKey = `public:resume:${cvLocale}`;
   const cached = peekViewCache<ResumeData>(cacheKey);
-  const [data, setData] = useState<ResumeData | null>(() => cached ?? null);
-  const [loading, setLoading] = useState(() => !cached);
+  const seeded = cached ?? initialData ?? null;
+  const [data, setData] = useState<ResumeData | null>(() => seeded);
+  const [loading, setLoading] = useState(() => !seeded);
   const [error, setError] = useState<string | null>(null);
   const [downloadMsg, setDownloadMsg] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -28,7 +29,7 @@ export function ResumeClient() {
     setCvLocale(locale);
   }, [locale]);
 
-  const hasLoadedRef = useRef(Boolean(cached));
+  const hasLoadedRef = useRef(Boolean(seeded));
   const requestIdRef = useRef(0);
 
   const loadResume = useCallback(async () => {

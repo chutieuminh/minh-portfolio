@@ -17,19 +17,26 @@ interface LightboxImage {
   caption?: string;
 }
 
-export function CaseStudyClient({ slug }: { slug: string }) {
+export function CaseStudyClient({
+  slug,
+  initialData,
+}: {
+  slug: string;
+  initialData?: { project: Project; related: Project[] };
+}) {
   const { locale, t, localize } = useI18n();
   const vi = locale === 'vi';
   const cacheKey = `public:project:${slug}:${locale}`;
   const cached = peekViewCache<{ project: Project; related: Project[] }>(cacheKey);
-  const [project, setProject] = useState<Project | null>(() => cached?.project ?? null);
-  const [related, setRelated] = useState<Project[]>(() => cached?.related ?? []);
-  const [loading, setLoading] = useState(() => !cached);
+  const seeded = cached ?? initialData ?? null;
+  const [project, setProject] = useState<Project | null>(() => seeded?.project ?? null);
+  const [related, setRelated] = useState<Project[]>(() => seeded?.related ?? []);
+  const [loading, setLoading] = useState(() => !seeded);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
 
-  const loadedSlugRef = useRef<string | null>(cached ? slug : null);
+  const loadedSlugRef = useRef<string | null>(seeded ? slug : null);
   const requestIdRef = useRef(0);
 
   const loadCaseStudy = useCallback(async () => {
@@ -403,7 +410,7 @@ export function CaseStudyClient({ slug }: { slug: string }) {
                               <div className="relative aspect-[16/10] w-full bg-bg-secondary">
                                 <Image
                                   src={item.url}
-                                  unoptimized={item.url.startsWith('/api/v1/media/')}
+                                  unoptimized={!item.url.startsWith('/') || item.url.startsWith('/api/v1/media/')}
                                   alt={altText}
                                   fill
                                   sizes="(max-width: 1024px) 100vw, 45vw"
@@ -574,7 +581,7 @@ export function CaseStudyClient({ slug }: { slug: string }) {
                       <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border-subtle bg-bg-secondary">
                         <Image
                           src={item.thumbnailUrl}
-                          unoptimized={item.thumbnailUrl.startsWith('/api/v1/media/')}
+                          unoptimized={!item.thumbnailUrl.startsWith('/') || item.thumbnailUrl.startsWith('/api/v1/media/')}
                           alt={localize(item.title)}
                           fill
                           sizes="(max-width: 768px) 100vw, 33vw"
@@ -610,11 +617,11 @@ export function CaseStudyClient({ slug }: { slug: string }) {
           aria-modal="true"
           aria-label={lightbox.alt}
           onClick={() => setLightbox(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-bg-inverse/80 p-4 backdrop-blur-xs"
+          className="modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-bg-inverse/80 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-md border border-border-default bg-bg-primary p-3"
+            className="modal-panel-enter relative max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-md border border-border-default bg-bg-primary p-3"
           >
             <div className="mb-2 flex items-center justify-between gap-3 px-1">
               <p className="truncate font-mono text-xs text-fg-muted">

@@ -23,6 +23,10 @@ export async function publicData<T>(path: string): Promise<T | null> {
   const envelope = await res.json().catch(() => null) as ApiResponse<T> | null;
   return envelope?.success ? envelope.data : null;
 }
+export async function publicList<T>(path: string, locale: Locale): Promise<T[] | null> {
+  const sep = path.includes('?') ? '&' : '?';
+  return publicData<T[]>(`${path}${sep}locale=${locale}&page=1&limit=100`);
+}
 export async function pageMetadata(route: string, fallback: Metadata, locale: Locale): Promise<Metadata> {
   const query = new URLSearchParams({ route, locale });
   const entry = await publicData<SeoEntry>('/seo?' + query);

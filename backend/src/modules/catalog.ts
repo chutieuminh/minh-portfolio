@@ -222,6 +222,20 @@ export function buildCatalog(db: Database, assets: MediaStore) {
     contract.add(admin, '/admin', 'put', '/skill-tree', { summary: 'Save groups and skills in one transaction', body: tree },
       async (req, res) => {
         const input = parse(tree, req.body);
+        const groupIds = input.groups.flatMap(g => (g.id ? [g.id] : []));
+        const skillIds = input.groups.flatMap(g => g.skills.flatMap(s => (s.id ? [s.id] : [])));
+        const unique = (values: string[]) => new Set(values).size === values.length;
+        if (
+          !unique(groupIds) ||
+          !unique(input.removeGroupIds) ||
+          !unique(skillIds) ||
+          !unique(input.removeSkillIds) ||
+          groupIds.some(id => input.removeGroupIds.includes(id)) ||
+          skillIds.some(id => input.removeSkillIds.includes(id))
+        ) {
+          throw invalid('Duplicate or conflicting group/skill IDs.');
+        }
+
         const result = await db.transaction(async tx => {
           const removable = new Map<string, string>();
           for (const id of input.removeSkillIds) {
@@ -229,6 +243,20 @@ export function buildCatalog(db: Database, assets: MediaStore) {
             if (!existing) throw missing('Skill');
             removable.set(existing.name.toLowerCase(), existing.id);
           }
+
+          // Delete skills that are not being reused by a new skill with the same name
+          // BEFORE updating/inserting, so renaming an existing skill to a removed name doesn't 409.
+          const newSkillNames = new Set(
+            input.groups.flatMap(g => g.skills.filter(s => !s.id).map(s => s.data.name.toLowerCase())),
+          );
+          for (const [lowerName, id] of [...removable.entries()]) {
+            if (!newSkillNames.has(lowerName)) {
+              await tx.delete(projectSkills).where(eq(projectSkills.skillId, id));
+              if (!await skillRepo.remove(id, tx)) throw missing('Skill');
+              removable.delete(lowerName);
+            }
+          }
+
           const saved = [];
           for (const group of input.groups) {
             const groupId = group.id ?? randomUUID();

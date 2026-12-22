@@ -9,15 +9,16 @@ import type { ServiceItem } from '@/types/domain';
 import { RevealSection } from '@/components/motion/RevealSection';
 import { ErrorState, LoadingSkeleton } from '@/components/ui/Primitives';
 
-export function ServicesClient() {
+export function ServicesClient({ initialServices }: { initialServices?: ServiceItem[] } = {}) {
   const { locale, t, localize } = useI18n();
   const cacheKey = `public:services:${locale}`;
   const cached = peekViewCache<ServiceItem[]>(cacheKey);
-  const [services, setServices] = useState<ServiceItem[]>(() => cached ?? []);
-  const [loading, setLoading] = useState(() => !cached);
+  const seeded = cached ?? initialServices ?? null;
+  const [services, setServices] = useState<ServiceItem[]>(() => seeded ?? []);
+  const [loading, setLoading] = useState(() => !seeded);
   const [error, setError] = useState<string | null>(null);
 
-  const hasLoadedRef = useRef(Boolean(cached));
+  const hasLoadedRef = useRef(Boolean(seeded));
   const requestIdRef = useRef(0);
 
   const loadServices = useCallback(async () => {

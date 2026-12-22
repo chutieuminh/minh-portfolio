@@ -8,7 +8,15 @@ import type { CertificationItem, EducationItem, ExperienceItem } from '@/types/d
 import { RevealSection } from '@/components/motion/RevealSection';
 import { Badge, ErrorState, LoadingSkeleton } from '@/components/ui/Primitives';
 
-export function ExperienceClient() {
+export function ExperienceClient({
+  initialData,
+}: {
+  initialData?: {
+    experiences: ExperienceItem[];
+    education: EducationItem[];
+    certifications: CertificationItem[];
+  };
+} = {}) {
   const { locale, t, localize } = useI18n();
   const cacheKey = `public:experience:${locale}`;
   const cached = peekViewCache<{
@@ -16,15 +24,16 @@ export function ExperienceClient() {
     education: EducationItem[];
     certifications: CertificationItem[];
   }>(cacheKey);
-  const [experiences, setExperiences] = useState<ExperienceItem[]>(() => cached?.experiences ?? []);
-  const [education, setEducation] = useState<EducationItem[]>(() => cached?.education ?? []);
+  const seeded = cached ?? initialData ?? null;
+  const [experiences, setExperiences] = useState<ExperienceItem[]>(() => seeded?.experiences ?? []);
+  const [education, setEducation] = useState<EducationItem[]>(() => seeded?.education ?? []);
   const [certifications, setCertifications] = useState<CertificationItem[]>(
-    () => cached?.certifications ?? [],
+    () => seeded?.certifications ?? [],
   );
-  const [loading, setLoading] = useState(() => !cached);
+  const [loading, setLoading] = useState(() => !seeded);
   const [error, setError] = useState<string | null>(null);
 
-  const hasLoadedRef = useRef(Boolean(cached));
+  const hasLoadedRef = useRef(Boolean(seeded));
   const requestIdRef = useRef(0);
 
   const loadData = useCallback(async () => {

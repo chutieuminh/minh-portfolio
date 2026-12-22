@@ -1,5 +1,6 @@
-import { pageLocale, pageMetadata } from '@/lib/api/server';
+import { pageLocale, pageMetadata, publicList } from '@/lib/api/server';
 import type { Metadata } from 'next';
+import type { ServiceItem } from '@/types/domain';
 import { ServicesClient } from '@/components/services/ServicesClient';
 
 const fallbackMetadata: Metadata = {
@@ -15,6 +16,10 @@ export async function generateMetadata({ searchParams }: {
   return pageMetadata('/services', fallbackMetadata, await pageLocale(searchParams));
 }
 
-export default function ServicesPage() {
-  return <ServicesClient />;
+export default async function ServicesPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const locale = await pageLocale(searchParams);
+  const initialServices = (await publicList<ServiceItem>('/services', locale)) ?? undefined;
+  return <ServicesClient initialServices={initialServices} />;
 }
