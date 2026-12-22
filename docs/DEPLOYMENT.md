@@ -31,18 +31,13 @@ Cần Docker Engine, Docker Compose v2, Bash, Python 3 (kiểm tra archive trong
 5. Kiểm tra `/readyz`, `/robots.txt`, `/sitemap.xml`, `/api/v1/openapi.json` và luồng Admin. Tải lên CV/ảnh thực, duyệt nội dung song ngữ, xác minh quyền công khai và thiết lập privacy/retention trước khi bật analytics.
 6. Tích hợp Telegram bằng token và chat ID qua biến môi trường. Nhắn bot hoặc cấp quyền trong group theo chế độ dùng thực tế. Kiểm tra một form staging và thông báo. Đặt `GITHUB_USERNAME` của tài khoản đã duyệt. Có thể dùng `CLAMD_HOST` và `CLAMD_PORT` cho ClamAV TCP nằm trong mạng kín. Đặt giới hạn InStream tối thiểu 10 MiB. Lỗi scanner đã cấu hình sẽ tạm chặn upload.
 
-## CI/CD
+## GitHub Actions trên VPS dùng chung
 
-Workflow [Portfolio CI and release](../.github/workflows/portfolio.yml) chạy lint, typecheck, unit test, MySQL 8.4 integration, audit và build. Push main build và đẩy hai ảnh GHCR theo Git SHA. Workflow dispatch với `deploy=true` trên main chạy job có GitHub Environment `production`. Có thể dùng required reviewers cho environment này. Đặt `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` và `VPS_KNOWN_HOSTS` trong GitHub Secrets. Dùng host key đối chiếu từ nguồn đáng tin và tài khoản deploy được phép thao tác Compose. Host cần quyền pull ảnh nếu GHCR private.
+Workflow [Portfolio CI and release](../.github/workflows/portfolio.yml) chạy lint, typecheck, test, audit và build trên Linux. Khi push vào `main` hoặc chạy thủ công với `deploy=true` trên `main`, workflow gửi bản build tới tài khoản `portfolio-deploy` qua SSH cổng `24700`. Đặt khóa riêng của tài khoản này vào secret `PORTFOLIO_DEPLOY_KEY` và khóa máy chủ đã xác thực vào biến `PORTFOLIO_KNOWN_HOSTS` trong môi trường `production`.
 
-Script deploy giữ khóa file, pull ảnh, migrate và chờ healthcheck. Nó ghi release khỏe vào `.env.release`. Nếu healthcheck lỗi, nó bật lại release đã ghi. Dùng hai file môi trường khi chạy tác vụ thủ công sau CI:
+Trên VPS đang dùng, tài khoản deploy chỉ chạy [script nhận release](../deploy/scripts/receive-vps-release.sh) và chỉ có quyền khởi động lại hai service systemd của portfolio. Script đưa bản build vào `/opt/minh-portfolio/releases`, chuyển symlink `/opt/minh-portfolio/live/current`, rồi kiểm tra trang chủ và API qua HTTPS. Nếu kiểm tra lỗi, script chuyển lại release trước. Cấu hình Nginx, MySQL, dữ liệu tải lên và dịch vụ Hải Premium nằm ngoài phạm vi cập nhật.
 
-```bash
-docker compose --env-file .env --env-file .env.release ps
-docker compose --env-file .env --env-file .env.release logs --tail=100 backend
-```
-
-Rollback ảnh giả định migration tương thích với image trước. Schema rollback và phục hồi snapshot là tác vụ riêng, có thể mất dữ liệu phát sinh sau bản sao. Lần đầu phát hành thất bại sẽ dừng các container ứng dụng để chờ xử lý.
+Release có thay đổi migration cần được sao lưu, kiểm tra và migrate riêng trên database portfolio. Sau khi migrate thành công, cập nhật `/opt/minh-portfolio/approved-migrations` bằng bộ migration đã áp dụng rồi chạy lại workflow. Nếu cập nhật script nhận release, quản trị viên cần cài bản mới vào `/usr/local/libexec/minh-portfolio-deploy`.
 
 ## Backup và restore
 

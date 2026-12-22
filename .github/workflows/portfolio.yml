@@ -8,14 +8,14 @@ on:
       deploy:
         type: boolean
         default: false
-        description: Deploy to the configured production environment
+        description: Deploy to the portfolio VPS
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       mysql:
         image: mysql:8.4
@@ -41,70 +41,74 @@ jobs:
         working-directory: backend
       - run: npm audit --audit-level=moderate
         working-directory: backend
-      - run: npm run db:migrate && npm run test:integration
+      - name: Verify database integration
         working-directory: backend
         env:
           NODE_ENV: test
-          DATABASE_URL: mysql://root:test-ci-only@127.0.0.1:3306/portfolio_test
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          set -euo pipefail
+          mysql_key=$(docker exec "$MYSQL_CONTAINER" cat /var/lib/mysql/public_key.pem)
+          export DATABASE_URL=$(printf '%s\n' "$mysql_key" | node -e '
+            const url = new URL("mysql://root:test-ci-only@127.0.0.1:3306/portfolio_test");
+            url.searchParams.set("serverPublicKey", require("node:fs").readFileSync(0, "utf8"));
+            console.log(url.href);
+          ')
+          npm run db:migrate
+          npm run test:integration
       - run: npm ci
         working-directory: frontend
       - run: npm run lint && npm run typecheck && npm run build
         working-directory: frontend
+        env:
+          NEXT_PUBLIC_SITE_URL: https://tranngocminh.io.vn
+          NEXT_PUBLIC_API_BASE_URL: /api/v1
+          NEXT_PUBLIC_USE_MOCK_API: 'false'
       - run: npm audit --omit=dev --audit-level=high
         working-directory: frontend
 
-  images:
-    needs: verify
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      prefix: ${{ steps.refs.outputs.prefix }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: refs
-        run: printf 'prefix=ghcr.io/%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - name: Package Linux release
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy)
+        run: |
+          npm prune --omit=dev --prefix backend
+          cp -a frontend/public frontend/.next/standalone/public
+          cp -a frontend/.next/static frontend/.next/standalone/.next/static
+          tar -czf portfolio-release.tar.gz \
+            backend/dist backend/migrations backend/node_modules backend/package.json \
+            frontend/.next/standalone
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy)
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with:
-          context: backend
-          push: true
-          tags: ${{ steps.refs.outputs.prefix }}/backend:${{ github.sha }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: frontend
-          push: true
-          build-args: NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://tranngocminh.io.vn' }}
-          tags: ${{ steps.refs.outputs.prefix }}/frontend:${{ github.sha }}
+          name: portfolio-release
+          path: portfolio-release.tar.gz
+          if-no-files-found: error
+          retention-days: 3
 
   deploy:
-    needs: images
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy)
+    runs-on: ubuntu-24.04
     environment: production
     concurrency:
       group: portfolio-production
       cancel-in-progress: false
     steps:
-      - name: Deploy approved image versions
+      - uses: actions/download-artifact@v4
+        with:
+          name: portfolio-release
+      - name: Deploy portfolio release
         env:
-          HOST: ${{ secrets.VPS_HOST }}
-          USERNAME: ${{ secrets.VPS_USER }}
-          PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
-          HOST_KEYS: ${{ secrets.VPS_KNOWN_HOSTS }}
-          IMAGE_PREFIX: ${{ needs.images.outputs.prefix }}
+          PRIVATE_KEY: ${{ secrets.PORTFOLIO_DEPLOY_KEY }}
+          HOST_KEYS: ${{ vars.PORTFOLIO_KNOWN_HOSTS }}
         run: |
+          set -euo pipefail
+          : "${PRIVATE_KEY:?Configure PORTFOLIO_DEPLOY_KEY}"
+          : "${HOST_KEYS:?Configure PORTFOLIO_KNOWN_HOSTS}"
           umask 077
           ssh_dir=$(mktemp -d)
           trap 'rm -rf "$ssh_dir"' EXIT
-          printf '%s\n' "$PRIVATE_KEY" > "$ssh_dir/key"
-          printf '%s\n' "$HOST_KEYS" > "$ssh_dir/known_hosts"
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
-            -i "$ssh_dir/key" "$USERNAME@$HOST" "cd /opt/portfolio && bash deploy/scripts/deploy.sh '$GITHUB_SHA' '$IMAGE_PREFIX'"
+          printf '%s\n' "$PRIVATE_KEY" | tr -d '\r' > "$ssh_dir/key"
+          printf '%s\n' "$HOST_KEYS" | tr -d '\r' > "$ssh_dir/known_hosts"
+          ssh -T -p 24700 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+            -i "$ssh_dir/key" portfolio-deploy@103.56.160.231 "deploy $GITHUB_SHA" < portfolio-release.tar.gz
