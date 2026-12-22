@@ -102,6 +102,11 @@ jobs:
           HOST_KEYS: ${{ vars.PORTFOLIO_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
+          latest=$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is available on main. Skipping this release."
+            exit 0
+          fi
           : "${PRIVATE_KEY:?Configure PORTFOLIO_DEPLOY_KEY}"
           : "${HOST_KEYS:?Configure PORTFOLIO_KNOWN_HOSTS}"
           umask 077

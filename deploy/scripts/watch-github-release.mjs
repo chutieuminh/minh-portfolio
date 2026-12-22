@@ -8,7 +8,9 @@ const workflow = '/actions/workflows/portfolio.yml';
 const branch = 'main';
 const stateFile = join(process.env.STATE_DIRECTORY, 'last-dispatch.json');
 const token = (await readFile(join(process.env.CREDENTIALS_DIRECTORY, 'github-token'), 'utf8')).trim();
-if (!token) throw new Error('Configure the GitHub Actions token');
+if (!/^github_pat_[A-Za-z0-9_]+$/.test(token)) {
+  throw new Error('Configure a valid fine-grained GitHub Actions token');
+}
 
 async function github(path, options = {}) {
   const response = await fetch(repo + path, {
