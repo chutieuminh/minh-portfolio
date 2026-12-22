@@ -6,6 +6,7 @@ import { apiClient, peekViewCache, setViewCache } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import type { SeoEntry } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminCardHeader, AdminEmptyState, AdminNotice, type AdminNoticeState } from '@/components/admin/AdminUi';
 import { Button, Card, Input, LoadingSkeleton, Select, Textarea } from '@/components/ui/Primitives';
 
 export default function AdminSeoPage() {
@@ -14,24 +15,27 @@ export default function AdminSeoPage() {
   const [entries, setEntries] = useState<SeoEntry[]>(() => cached ?? []);
   const [loading, setLoading] = useState(() => !cached);
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AdminNoticeState | null>(null);
 
   useEffect(() => {
     void apiClient.getAdminSeo().then(rows => {
       setViewCache('admin:seo', rows);
       setEntries(rows);
-    }).catch(error => setSavedMsg(error.message)).finally(() => setLoading(false));
+    }).catch(error => setNotice({ variant: 'error', message: error.message })).finally(() => setLoading(false));
   }, []);
 
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
-    setSavedMsg(null);
+    setNotice(null);
     try {
       setEntries(await apiClient.saveSeoEntries(entries));
-      setSavedMsg('SEO metadata updated.');
+      setNotice({ variant: 'info', message: 'SEO metadata updated.' });
     } catch (error) {
-      setSavedMsg(error instanceof Error ? error.message : t.common.errorFallback);
+      setNotice({
+        variant: 'error',
+        message: error instanceof Error ? error.message : t.common.errorFallback,
+      });
     } finally {
       setSaving(false);
     }
@@ -56,27 +60,25 @@ export default function AdminSeoPage() {
       {loading ? (
         <LoadingSkeleton rows={3} />
       ) : (
-        <div className="space-y-4">
-          {savedMsg && <p className="font-mono text-xs text-fg-secondary">{savedMsg}</p>}
-          {entries.length === 0 && (
-            <Card>
-              <p className="text-xs text-fg-muted">{t.common.emptyState}</p>
-            </Card>
-          )}
+        <div className="max-w-5xl space-y-5">
+          {notice && <AdminNotice message={notice.message} variant={notice.variant} />}
+          {entries.length === 0 && <AdminEmptyState message={t.common.emptyState} />}
           {entries.map((entry, idx) => (
             <Card key={entry.id} className="space-y-4">
-              <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                <span className="mono-label">Entry #{idx + 1}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Remove SEO entry"
-                  onClick={() => setEntries((prev) => prev.filter((row) => row.id !== entry.id))}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+              <AdminCardHeader
+                eyebrow={`Entry #${idx + 1}`}
+                actions={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Remove SEO entry"
+                    onClick={() => setEntries((prev) => prev.filter((row) => row.id !== entry.id))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                }
+              />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
                 <div>
                   <label className="mb-1.5 block text-xs font-medium">Public Route *</label>

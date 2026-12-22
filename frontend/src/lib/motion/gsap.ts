@@ -9,6 +9,7 @@ let registered = false;
 export function ensureGsapPlugins(): void {
   if (typeof window === 'undefined' || registered) return;
   gsap.registerPlugin(ScrollTrigger, Flip);
+  gsap.config({ force3D: true, nullTargetWarn: false });
   registered = true;
 }
 
@@ -24,11 +25,12 @@ export function isCompactViewport(): boolean {
 
 export const MOTION = {
   easeEditorial: 'power3.out',
+  easeSmooth: 'power4.out',
   easeExpo: 'expo.out',
-  easeInOut: 'power2.inOut',
-  durationFast: 0.35,
-  durationBase: 0.72,
-  durationSlow: 1.0,
+  easeInOut: 'power3.inOut',
+  durationFast: 0.38,
+  durationBase: 0.75,
+  durationSlow: 1.05,
 } as const;
 
 export { gsap, ScrollTrigger, Flip };

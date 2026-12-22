@@ -6,6 +6,7 @@ import { apiClient, peekViewCache, setViewCache } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import type { ExperienceItem } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminCardHeader, AdminEmptyState, AdminNotice, type AdminNoticeState } from '@/components/admin/AdminUi';
 import { Button, Card, Input, LoadingSkeleton, Textarea } from '@/components/ui/Primitives';
 
 export default function AdminExperiencePage() {
@@ -15,14 +16,14 @@ export default function AdminExperiencePage() {
   const [baseline, setBaseline] = useState<typeof items>(() => cached ?? []);
   const [loading, setLoading] = useState(() => !cached);
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AdminNoticeState | null>(null);
 
   useEffect(() => {
     void apiClient.getAdminExperience().then(rows => {
       setViewCache('admin:experience', rows);
       setItems(rows);
       setBaseline(rows);
-    }).catch(error => setSavedMsg(error.message)).finally(() => setLoading(false));
+    }).catch(error => setNotice({ variant: 'error', message: error.message })).finally(() => setLoading(false));
   }, []);
 
   const addItem = () => {
@@ -32,7 +33,7 @@ export default function AdminExperiencePage() {
         organization: '',
         role: { en: '', vi: '' },
         period: '',
-        startDate: '',
+        startDate: null,
         endDate: null,
         location: { en: 'Vietnam', vi: 'Việt Nam' },
         summary: { en: '', vi: '' },
@@ -48,14 +49,17 @@ export default function AdminExperiencePage() {
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
-    setSavedMsg(null);
+    setNotice(null);
     try {
       const rows = await apiClient.saveExperiences(items, baseline);
       setItems(rows);
       setBaseline(rows);
-      setSavedMsg('Experience entries saved.');
+      setNotice({ variant: 'info', message: 'Experience entries saved.' });
     } catch (error) {
-      setSavedMsg(error instanceof Error ? error.message : t.common.errorFallback);
+      setNotice({
+        variant: 'error',
+        message: error instanceof Error ? error.message : t.common.errorFallback,
+      });
     } finally {
       setSaving(false);
     }
@@ -81,26 +85,24 @@ export default function AdminExperiencePage() {
       {loading ? (
         <LoadingSkeleton rows={3} />
       ) : (
-        <div className="space-y-5">
-          {savedMsg && <p className="font-mono text-xs text-fg-secondary">{savedMsg}</p>}
-          {items.length === 0 && (
-            <Card>
-              <p className="text-xs text-fg-muted">{t.common.emptyState}</p>
-            </Card>
-          )}
+        <div className="max-w-5xl space-y-5">
+          {notice && <AdminNotice message={notice.message} variant={notice.variant} />}
+          {items.length === 0 && <AdminEmptyState message={t.common.emptyState} />}
           {items.map((item, idx) => (
             <Card key={item.id} className="space-y-4">
-              <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                <span className="mono-label">Entry #{idx + 1}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Remove experience #${idx + 1}`}
-                  onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+              <AdminCardHeader
+                eyebrow={`Entry #${idx + 1}`}
+                actions={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Remove experience #${idx + 1}`}
+                    onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                }
+              />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -133,20 +135,20 @@ export default function AdminExperiencePage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium">Start Date *</label>
+                  <label className="mb-1.5 block text-xs font-medium">Start Date</label>
                   <Input
                     type="date"
                     aria-label="Start date"
                     value={item.startDate ?? ''}
                     onChange={(e) =>
                       setItems((prev) =>
-                        prev.map((x) => (x.id === item.id ? { ...x, startDate: e.target.value } : x)),
+                        prev.map((x) => (x.id === item.id ? { ...x, startDate: e.target.value || null } : x)),
                       )
                     }
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium">End Date (blank = Present)</label>
+                  <label className="mb-1.5 block text-xs font-medium">End Date</label>
                   <Input
                     type="date"
                     aria-label="End date"

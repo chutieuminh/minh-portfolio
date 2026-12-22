@@ -119,7 +119,7 @@ export interface ExperienceItem {
   organization: string;
   role: LocalizedText;
   period: string;
-  startDate?: string;
+  startDate?: string | null;
   endDate?: string | null;
   visible?: boolean;
   location: LocalizedText;

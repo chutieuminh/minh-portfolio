@@ -6,6 +6,7 @@ import { apiClient, peekViewCache, setViewCache } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import type { SkillGroup } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminCardHeader, AdminEmptyState, AdminNotice, type AdminNoticeState } from '@/components/admin/AdminUi';
 import { Button, Card, Input, LoadingSkeleton } from '@/components/ui/Primitives';
 
 export default function AdminSkillsPage() {
@@ -16,14 +17,14 @@ export default function AdminSkillsPage() {
   const [loading, setLoading] = useState(() => !cached);
   const [saving, setSaving] = useState(false);
   const [newSkillText, setNewSkillText] = useState<Record<string, string>>({});
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AdminNoticeState | null>(null);
 
   useEffect(() => {
     void apiClient.getAdminSkills().then(rows => {
       setViewCache('admin:skills', rows);
       setGroups(rows);
       setBaseline(rows);
-    }).catch(error => setSavedMsg(error.message)).finally(() => setLoading(false));
+    }).catch(error => setNotice({ variant: 'error', message: error.message })).finally(() => setLoading(false));
   }, []);
 
   const addSkill = (groupId: string) => {
@@ -62,14 +63,17 @@ export default function AdminSkillsPage() {
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
-    setSavedMsg(null);
+    setNotice(null);
     try {
       const rows = await apiClient.saveSkillGroups(groups, baseline);
       setGroups(rows);
       setBaseline(rows);
-      setSavedMsg('Skills updated.');
+      setNotice({ variant: 'info', message: 'Skills updated.' });
     } catch (error) {
-      setSavedMsg(error instanceof Error ? error.message : t.common.errorFallback);
+      setNotice({
+        variant: 'error',
+        message: error instanceof Error ? error.message : t.common.errorFallback,
+      });
     } finally {
       setSaving(false);
     }
@@ -95,26 +99,26 @@ export default function AdminSkillsPage() {
       {loading ? (
         <LoadingSkeleton rows={3} />
       ) : (
-        <div className="space-y-5">
-          {savedMsg && <p className="font-mono text-xs text-fg-secondary">{savedMsg}</p>}
+        <div className="max-w-5xl space-y-5">
+          {notice && <AdminNotice message={notice.message} variant={notice.variant} />}
           {groups.length === 0 ? (
-            <Card>
-              <p className="text-xs text-fg-muted">{t.common.emptyState}</p>
-            </Card>
+            <AdminEmptyState message={t.common.emptyState} />
           ) : (
             groups.map((group, idx) => (
               <Card key={group.id} className="space-y-4">
-                <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                  <span className="mono-label">Group #{idx + 1}</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label="Remove group"
-                    onClick={() => setGroups((prev) => prev.filter((item) => item.id !== group.id))}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                <AdminCardHeader
+                  eyebrow={`Group #${idx + 1}`}
+                  actions={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Remove group"
+                      onClick={() => setGroups((prev) => prev.filter((item) => item.id !== group.id))}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  }
+                />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {(['en', 'vi'] as const).map((lang) => (
                     <div key={lang}>
@@ -156,7 +160,7 @@ export default function AdminSkillsPage() {
                     </span>
                   ))}
                 </div>
-                <div className="flex max-w-md gap-2">
+                <div className="flex max-w-md items-center gap-2">
                   <Input
                     value={newSkillText[group.id] ?? ''}
                     onChange={(e) =>
@@ -171,7 +175,13 @@ export default function AdminSkillsPage() {
                     placeholder="Add technology..."
                     className="h-9 text-xs"
                   />
-                  <Button type="button" variant="secondary" size="sm" onClick={() => addSkill(group.id)}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-9 shrink-0"
+                    onClick={() => addSkill(group.id)}
+                  >
                     <Plus className="h-3.5 w-3.5" />
                     Add
                   </Button>

@@ -8,6 +8,7 @@ import { UPLOAD_CONSTRAINTS } from '@/lib/api/config';
 import { useI18n } from '@/lib/i18n/context';
 import type { AvailabilityStatus, Profile } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminCardHeader, AdminNotice, type AdminNoticeState } from '@/components/admin/AdminUi';
 import { Button, Card, ErrorState, Input, LoadingSkeleton, Select, Textarea } from '@/components/ui/Primitives';
 
 export default function AdminProfilePage() {
@@ -17,7 +18,7 @@ export default function AdminProfilePage() {
   const [loading, setLoading] = useState(() => !peekViewCache<Profile>('admin:profile'));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AdminNoticeState | null>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export default function AdminProfilePage() {
     }
 
     setUploadingAvatar(true);
-    setSavedMsg(null);
+    setNotice(null);
     try {
       const asset = await apiClient.uploadMediaAsset(file, 'public', 'profile');
       setAvatarPreview(URL.createObjectURL(file));
@@ -72,7 +73,7 @@ export default function AdminProfilePage() {
     e.preventDefault();
     if (!profile || saving || uploadingAvatar) return;
     setSaving(true);
-    setSavedMsg(null);
+    setNotice(null);
     try {
       const updated = await apiClient.updateProfile({
         ...profile,
@@ -81,9 +82,12 @@ export default function AdminProfilePage() {
       });
       setProfile(setViewCache('admin:profile', updated));
       setAvatarPreview(null);
-      setSavedMsg('Profile saved.');
+      setNotice({ variant: 'info', message: 'Profile saved.' });
     } catch (error) {
-      setSavedMsg(error instanceof Error ? error.message : t.common.errorFallback);
+      setNotice({
+        variant: 'error',
+        message: error instanceof Error ? error.message : t.common.errorFallback,
+      });
     } finally {
       setSaving(false);
     }
@@ -92,7 +96,18 @@ export default function AdminProfilePage() {
   const avatarSrc = avatarPreview ?? profile?.avatarUrl;
 
   return (
-    <AdminShell title={t.admin.nav.profile} subtitle="Bilingual public identity, availability, and contact links">
+    <AdminShell
+      title={t.admin.nav.profile}
+      subtitle="Bilingual public identity, availability, and contact links"
+      actions={
+        profile ? (
+          <Button type="submit" form="admin-profile-form" size="sm" disabled={saving || uploadingAvatar}>
+            <Save className="h-3.5 w-3.5" />
+            <span>{saving ? 'Saving...' : t.common.save}</span>
+          </Button>
+        ) : undefined
+      }
+    >
       {loading ? (
         <LoadingSkeleton rows={4} />
       ) : loadError || !profile ? (
@@ -103,12 +118,12 @@ export default function AdminProfilePage() {
           retryLabel={t.common.retry}
         />
       ) : (
-        <form onSubmit={handleSave} className="max-w-4xl space-y-6">
+        <form id="admin-profile-form" onSubmit={handleSave} className="max-w-5xl space-y-5">
+          {notice && <AdminNotice message={notice.message} variant={notice.variant} />}
+
           {/* Section 1: Identity & Avatar */}
           <Card className="space-y-5">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
-              {vi ? 'Danh tính & Ảnh đại diện' : 'Identity & Profile Photo'}
-            </h2>
+            <AdminCardHeader eyebrow={vi ? 'Danh tính & Ảnh đại diện' : 'Identity & Profile Photo'} />
 
             <div role="group" aria-labelledby="profile-avatar-label" className="space-y-2">
               <p id="profile-avatar-label" className="text-xs font-medium">{vi ? 'Ảnh đại diện' : 'Profile Photo'}</p>
@@ -135,7 +150,7 @@ export default function AdminProfilePage() {
                     onClick={() => {
                       setAvatarPreview(null);
                       setAvatarError(null);
-                      setSavedMsg(null);
+                      setNotice(null);
                       setProfile({ ...profile, avatarId: null, avatarUrl: null });
                     }}>
                     {vi ? 'Bỏ ảnh' : 'Remove photo'}
@@ -204,9 +219,7 @@ export default function AdminProfilePage() {
 
           {/* Section 2: Headline & Biography */}
           <Card className="space-y-4">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
-              {vi ? 'Tiêu đề & Giới thiệu' : 'Headline & Biography'}
-            </h2>
+            <AdminCardHeader eyebrow={vi ? 'Tiêu đề & Giới thiệu' : 'Headline & Biography'} />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -282,9 +295,7 @@ export default function AdminProfilePage() {
 
           {/* Section 3: Contact & Location */}
           <Card className="space-y-4">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
-              {vi ? 'Liên hệ & Địa điểm' : 'Contact & Location'}
-            </h2>
+            <AdminCardHeader eyebrow={vi ? 'Liên hệ & Địa điểm' : 'Contact & Location'} />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -424,7 +435,7 @@ export default function AdminProfilePage() {
                 <Save className="h-4 w-4" />
                 <span>{saving ? 'Saving...' : t.common.save}</span>
               </Button>
-              {savedMsg && <span className="font-mono text-xs text-fg-secondary">{savedMsg}</span>}
+              {notice && <span className="font-mono text-xs text-fg-secondary">{notice.message}</span>}
             </div>
           </Card>
         </form>

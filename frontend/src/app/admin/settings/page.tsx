@@ -8,6 +8,7 @@ import { API_BASE_URL, PROJECT_MEDIA_CONSTRAINTS } from '@/lib/api/config';
 import { useI18n } from '@/lib/i18n/context';
 import type { SiteSettings } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminCardHeader, AdminNotice, type AdminNoticeState } from '@/components/admin/AdminUi';
 import { Badge, Button, Card, ErrorState, Input, LoadingSkeleton } from '@/components/ui/Primitives';
 
 function resolveAssetPreview(id?: string | null, fallbackUrl?: string | null): string | null {
@@ -24,7 +25,7 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(() => !peekViewCache<SiteSettings>('admin:settings'));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AdminNoticeState | null>(null);
   const [uploadingField, setUploadingField] = useState<'logo' | 'favicon' | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -89,16 +90,19 @@ export default function AdminSettingsPage() {
     e.preventDefault();
     if (!settings || saving || uploadingField) return;
     setSaving(true);
-    setSavedMsg(null);
+    setNotice(null);
     try {
       const updated = await apiClient.saveSettings(settings);
       setSettings(setViewCache('admin:settings', updated));
       setLogoPreview(null);
       setFaviconPreview(null);
-      setSavedMsg('System settings saved.');
+      setNotice({ variant: 'info', message: 'System settings saved.' });
       router.refresh();
     } catch (error) {
-      setSavedMsg(error instanceof Error ? error.message : t.common.errorFallback);
+      setNotice({
+        variant: 'error',
+        message: error instanceof Error ? error.message : t.common.errorFallback,
+      });
     } finally {
       setSaving(false);
     }
@@ -111,6 +115,19 @@ export default function AdminSettingsPage() {
     <AdminShell
       title={t.admin.nav.settings}
       subtitle="Domain, branding, upload constraints, privacy retention, and Telegram notification status"
+      actions={
+        settings ? (
+          <Button
+            type="submit"
+            form="admin-settings-form"
+            size="sm"
+            disabled={saving || Boolean(uploadingField)}
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>{saving ? 'Saving...' : t.common.save}</span>
+          </Button>
+        ) : undefined
+      }
     >
       {loading ? (
         <LoadingSkeleton rows={3} />
@@ -122,7 +139,8 @@ export default function AdminSettingsPage() {
           retryLabel={t.common.retry}
         />
       ) : (
-        <form onSubmit={handleSave} className="max-w-3xl space-y-6">
+        <form id="admin-settings-form" onSubmit={handleSave} className="max-w-5xl space-y-5">
+          {notice && <AdminNotice message={notice.message} variant={notice.variant} />}
           <input
             ref={logoInputRef}
             type="file"
@@ -142,9 +160,7 @@ export default function AdminSettingsPage() {
 
           {/* Section 1: General & Branding */}
           <Card className="space-y-5">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
-              {vi ? 'Thông tin website & Nhận diện' : 'Site Identity & Branding'}
-            </h2>
+            <AdminCardHeader eyebrow={vi ? 'Thông tin website & Nhận diện' : 'Site Identity & Branding'} />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -168,11 +184,7 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            {uploadError && (
-              <p role="alert" className="rounded-sm border border-border-strong bg-bg-secondary px-3 py-2 text-xs">
-                {uploadError}
-              </p>
-            )}
+            {uploadError && <AdminNotice message={uploadError} variant="error" />}
 
             <div className="grid grid-cols-1 gap-4 border-t border-border-subtle pt-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -247,9 +259,7 @@ export default function AdminSettingsPage() {
 
           {/* Section 2: Limits & Integrations */}
           <Card className="space-y-5">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-fg-muted">
-              {vi ? 'Giới hạn & Tích hợp' : 'Limits, Privacy & Integrations'}
-            </h2>
+            <AdminCardHeader eyebrow={vi ? 'Giới hạn & Tích hợp' : 'Limits, Privacy & Integrations'} />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
@@ -288,7 +298,7 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-sm border border-border-subtle bg-bg-secondary p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-subtle bg-bg-secondary p-4">
               <div>
                 <p className="text-xs font-semibold">Telegram Bot Integration (Server-side)</p>
                 <p className="mt-0.5 text-xs text-fg-muted">
@@ -303,7 +313,7 @@ export default function AdminSettingsPage() {
                 <Save className="h-4 w-4" />
                 <span>{saving ? 'Saving...' : t.common.save}</span>
               </Button>
-              {savedMsg && <span className="font-mono text-xs text-fg-secondary">{savedMsg}</span>}
+              {notice && <span className="font-mono text-xs text-fg-secondary">{notice.message}</span>}
             </div>
           </Card>
         </form>

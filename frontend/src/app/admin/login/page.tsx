@@ -6,10 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertCircle, ArrowLeft, Lock } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Lock, Moon, Sun } from 'lucide-react';
 import { apiClient } from '@/lib/api/client';
 import { USE_MOCK_API } from '@/lib/api/config';
 import { useI18n } from '@/lib/i18n/context';
+import { useTheme } from '@/lib/theme/context';
 import { useAdminLayout } from '@/components/admin/AdminLayoutClient';
 import { Button, Input } from '@/components/ui/Primitives';
 
@@ -23,7 +24,8 @@ type LoginValues = z.infer<typeof loginSchema>;
 export default function AdminLoginPage() {
   const router = useRouter();
   const layoutCtx = useAdminLayout();
-  const { t } = useI18n();
+  const { locale, toggleLocale, t } = useI18n();
+  const { theme, mounted, toggleTheme } = useTheme();
   const [authError, setAuthError] = useState<string | null>(null);
 
   const {
@@ -51,14 +53,40 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-bg-secondary p-4">
-      <div className="w-full max-w-md rounded-md border border-border-default bg-bg-primary p-8">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 font-mono text-xs text-fg-muted hover:text-fg-primary"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{t.admin.backToSite}</span>
-        </Link>
+      <div className="w-full max-w-md rounded-md border border-border-default bg-bg-primary p-6 shadow-sm sm:p-8">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 font-mono text-xs text-fg-muted transition-colors hover:text-fg-primary"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{t.admin.backToSite}</span>
+          </Link>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleLocale}
+              title={t.locale.switchLabel}
+              className="h-7 rounded-md border border-border-default px-2 font-mono text-[10px] uppercase text-fg-secondary transition-colors hover:border-border-strong hover:text-fg-primary"
+            >
+              {locale.toUpperCase()}
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={t.theme.toggle}
+              aria-label={t.theme.toggle}
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-border-default text-fg-secondary transition-colors hover:border-border-strong hover:text-fg-primary"
+            >
+              {mounted && theme === 'dark' ? (
+                <Sun className="h-3.5 w-3.5" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+        </div>
 
         <div className="mt-6">
           <p className="mono-label">{t.admin.login.eyebrow}</p>

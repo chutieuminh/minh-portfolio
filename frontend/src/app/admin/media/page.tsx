@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Download, Plus, Trash2 } from 'lucide-react';
 import { apiClient, peekViewCache, setViewCache } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import type { MediaAsset, MediaVisibility } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminCardHeader, AdminEmptyState, AdminNotice } from '@/components/admin/AdminUi';
 import { Badge, Button, Card, Input, LoadingSkeleton, Select } from '@/components/ui/Primitives';
 
 export default function AdminMediaPage() {
@@ -64,11 +65,11 @@ export default function AdminMediaPage() {
       {loading ? (
         <LoadingSkeleton rows={3} />
       ) : (
-        <div className="space-y-6">
-          <Card>
-            <h2 className="mb-4 font-display text-sm font-semibold">Upload Media</h2>
+        <div className="max-w-5xl space-y-5">
+          <Card className="space-y-4">
+            <AdminCardHeader title="Upload Media" />
             <form onSubmit={handleAdd} className="grid grid-cols-1 gap-3 md:grid-cols-12">
-              <div className="md:col-span-8">
+              <div className="md:col-span-7">
                 <Input
                   ref={fileInputRef}
                   type="file"
@@ -79,7 +80,7 @@ export default function AdminMediaPage() {
                   onChange={e => setFile(e.target.files?.[0] ?? null)}
                 />
               </div>
-              <div className="md:col-span-2">
+              <div className="md:col-span-3">
                 <Select
                   value={visibility}
                   onChange={(e) => setVisibility(e.target.value as MediaVisibility)}
@@ -97,41 +98,52 @@ export default function AdminMediaPage() {
             </form>
           </Card>
 
-          {error && (
-            <p role="alert" className="rounded-sm border border-border-strong bg-bg-secondary px-4 py-3 text-xs text-fg-primary">
-              {error}
-            </p>
-          )}
-          <Card>
-            {assets.length === 0 ? (
-              <p className="text-xs text-fg-muted">{t.common.emptyState}</p>
-            ) : (
+          {error && <AdminNotice message={error} variant="error" />}
+
+          {assets.length === 0 ? (
+            <AdminEmptyState message={t.common.emptyState} />
+          ) : (
+            <Card className="overflow-hidden p-0 sm:p-0">
               <div className="divide-y divide-border-subtle">
                 {assets.map((asset) => (
-                  <div key={asset.id} className="flex items-center justify-between gap-4 py-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">{asset.fileName}</span>
+                  <div
+                    key={asset.id}
+                    className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-medium text-fg-primary">
+                          {asset.fileName}
+                        </span>
                         <Badge variant={asset.visibility === 'private' ? 'solid' : 'outline'}>
                           {asset.visibility}
                         </Badge>
                       </div>
-                      <p className="truncate font-mono text-xs text-fg-muted">{asset.id}</p><a className="text-xs underline" href={asset.url}>Download</a>
+                      <p className="truncate font-mono text-[11px] text-fg-muted">{asset.id}</p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={deletingId === asset.id}
-                      onClick={() => handleDelete(asset.id)}
-                      aria-label={`Delete ${asset.fileName}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <a
+                        href={asset.url}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border-default bg-bg-primary px-3 text-xs font-medium text-fg-secondary transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-fg-primary"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Download</span>
+                      </a>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={deletingId === asset.id}
+                        onClick={() => handleDelete(asset.id)}
+                        aria-label={`Delete ${asset.fileName}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
-            )}
-          </Card>
+            </Card>
+          )}
         </div>
       )}
     </AdminShell>

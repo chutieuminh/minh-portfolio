@@ -79,7 +79,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-md border border-border-subtle bg-surface-card p-6 transition-colors duration-200 ease-editorial',
+        'rounded-md border border-border-subtle bg-surface-card p-4 transition-colors duration-200 ease-editorial sm:p-6',
         interactive && 'hover:border-border-strong hover:bg-surface-elevated',
         className,
       )}

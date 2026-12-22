@@ -41,7 +41,7 @@ export function Footer({ settings }: { settings?: PublicSettings | null }) {
               </span>
             </div>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-fg-secondary">
-              Full-stack Web Developer{settings?.domain ? " — " + settings.domain : ""}
+              Full-stack Developer
             </p>
             <p className="mt-3 max-w-sm text-xs leading-relaxed text-fg-muted">
               {t.footer.privacySummary}

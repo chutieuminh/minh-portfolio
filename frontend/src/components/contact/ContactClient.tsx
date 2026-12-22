@@ -19,6 +19,7 @@ import { UPLOAD_CONSTRAINTS } from '@/lib/api/config';
 import { useI18n } from '@/lib/i18n/context';
 import type { InquiryType, ServiceItem } from '@/types/domain';
 import { cn } from '@/lib/cn';
+import { RevealSection } from '@/components/motion/RevealSection';
 import { Button, Input, Select, Textarea } from '@/components/ui/Primitives';
 
 function buildInquirySchema(locale: 'en' | 'vi') {
@@ -210,9 +211,9 @@ export function ContactClient({
         <p className="mt-4 max-w-2xl text-base text-fg-secondary">{t.contact.subheading}</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <RevealSection variant="stagger" className="grid grid-cols-1 gap-12 lg:grid-cols-12">
         {/* Direct Channels */}
-        <aside className="space-y-6 lg:col-span-4">
+        <aside data-reveal-item className="space-y-6 lg:col-span-4">
           <div className="rounded-md border border-border-subtle bg-bg-secondary p-6">
             <h2 className="mono-label mb-4">{t.contact.directChannels}</h2>
             <div className="space-y-3 text-sm">
@@ -220,8 +221,8 @@ export function ContactClient({
                 href={`mailto:${displayEmail}`}
                 className="flex items-center gap-2.5 font-medium text-fg-primary hover:underline"
               >
-                <Mail className="h-4 w-4 text-fg-muted" />
-                <span>{displayEmail}</span>
+                <Mail className="h-4 w-4 shrink-0 text-fg-muted" />
+                <span className="break-all">{displayEmail}</span>
               </a>
               <p className="font-mono text-xs text-fg-muted">{displayDomain}</p>
             </div>
@@ -242,8 +243,8 @@ export function ContactClient({
         </aside>
 
         {/* Inquiry Form */}
-        <div className="lg:col-span-8">
-          <div className="rounded-md border border-border-subtle bg-surface-card p-7 md:p-9">
+        <div data-reveal-item className="lg:col-span-8">
+          <div className="rounded-md border border-border-subtle bg-surface-card p-5 sm:p-7 md:p-9">
             {submittedId ? (
               <div className="py-10 text-center">
                 <CheckCircle2 className="mx-auto h-10 w-10 text-fg-primary" />
@@ -530,7 +531,7 @@ export function ContactClient({
             )}
           </div>
         </div>
-      </div>
+      </RevealSection>
     </div>
   );
 }

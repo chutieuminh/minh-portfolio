@@ -256,15 +256,15 @@ export function ProjectsClient() {
         </div>
 
         {/* Category Pills */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="admin-sidebar-scroll flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => handleCategoryChange(cat)}
                 className={cn(
-                  'rounded-sm border px-3 py-1.5 font-mono text-xs transition-colors',
+                  'shrink-0 whitespace-nowrap rounded-sm border px-3 py-1.5 font-mono text-xs transition-colors',
                   category === cat
                     ? 'border-bg-inverse bg-bg-inverse text-fg-inverse'
                     : 'border-border-subtle bg-bg-secondary text-fg-secondary hover:border-border-strong hover:text-fg-primary',
@@ -329,10 +329,10 @@ export function ProjectsClient() {
               key={project.id}
               data-flip-card
               className={cn(
-                'group rounded-md border border-border-subtle bg-surface-card transition-colors duration-200 hover:border-border-strong',
+                'editorial-card group rounded-md border border-border-subtle bg-surface-card hover:border-border-strong',
                 layout === 'list'
-                  ? 'grid grid-cols-1 items-center gap-6 p-6 md:grid-cols-12'
-                  : 'flex flex-col justify-between p-7',
+                  ? 'grid grid-cols-1 items-center gap-6 p-5 sm:p-6 md:grid-cols-12'
+                  : 'flex flex-col justify-between p-5 sm:p-7',
               )}
             >
               <div className={cn(layout === 'list' && 'md:col-span-8')}>

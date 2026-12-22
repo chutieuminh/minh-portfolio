@@ -10,13 +10,15 @@ import {
   ExternalLink,
   FolderGit2,
   GitBranch,
-  Layers,
+  Globe,
   MapPin,
 } from 'lucide-react';
 import { apiClient, peekViewCache, setViewCache } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import {
+  ensureGsapPlugins,
   gsap,
+  isCompactViewport,
   MOTION,
   prefersReducedMotion,
 } from '@/lib/motion/gsap';
@@ -52,6 +54,8 @@ export function HomeClient() {
   const [error, setError] = useState<string | null>(null);
 
   const pageRef = useRef<HTMLDivElement>(null);
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const heroTitleRef = useRef<HTMLHeadingElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
   const timelineLineRef = useRef<HTMLDivElement>(null);
   const timelineContainerRef = useRef<HTMLDivElement>(null);
@@ -119,51 +123,84 @@ export function HomeClient() {
 
   const hasData = Boolean(data);
 
-  // Hero GSAP Timeline + Lightweight Timeline Reveal
+  // Hero GSAP Timeline + Smooth Scroll Parallax + Timeline Reveal
   useIsomorphicLayoutEffect(() => {
     if (!hasData || prefersReducedMotion()) return;
 
+    ensureGsapPlugins();
+
     const ctx = gsap.context(() => {
-      const heroTl = gsap.timeline({ defaults: { ease: MOTION.easeEditorial, force3D: true } });
+      const heroTl = gsap.timeline({ defaults: { ease: MOTION.easeSmooth, force3D: true } });
 
       heroTl
         .fromTo(
           '[data-hero-line]',
-          { yPercent: 105, opacity: 0 },
+          { yPercent: 108, opacity: 0, willChange: 'transform, opacity' },
           {
             yPercent: 0,
             opacity: 1,
-            duration: 0.62,
-            stagger: 0.07,
+            duration: 0.9,
+            stagger: 0.08,
             ease: MOTION.easeExpo,
-            clearProps: 'transform,opacity',
+            clearProps: 'transform,opacity,willChange',
           },
-        )
-        .fromTo(
-          '[data-hero-meta]',
-          { y: 14, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.48,
-            stagger: 0.06,
-            clearProps: 'transform,opacity',
-          },
-          '-=0.38',
         )
         .fromTo(
           portraitRef.current,
-          { y: 18, opacity: 0, scale: 1.02 },
+          { y: 26, opacity: 0, scale: 1.03, willChange: 'transform, opacity' },
           {
             y: 0,
             opacity: 1,
             scale: 1,
-            duration: 0.68,
+            duration: 0.95,
             ease: MOTION.easeExpo,
-            clearProps: 'transform,opacity',
+            clearProps: 'transform,opacity,willChange',
           },
-          '-=0.5',
+          '-=0.72',
+        )
+        .fromTo(
+          '[data-hero-meta]',
+          { y: 16, opacity: 0, willChange: 'transform, opacity' },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: MOTION.easeSmooth,
+            clearProps: 'transform,opacity,willChange',
+          },
+          '-=0.55',
         );
+
+      // Subtle, buttery scroll parallax on desktop Hero
+      if (!isCompactViewport() && heroSectionRef.current) {
+        if (portraitRef.current) {
+          gsap.to(portraitRef.current, {
+            y: 44,
+            ease: 'none',
+            force3D: true,
+            scrollTrigger: {
+              trigger: heroSectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.8,
+            },
+          });
+        }
+        if (heroTitleRef.current) {
+          gsap.to(heroTitleRef.current, {
+            y: -26,
+            ease: 'none',
+            force3D: true,
+            scrollTrigger: {
+              trigger: heroSectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.8,
+            },
+          });
+        }
+      }
 
       if (timelineLineRef.current) {
         gsap.set(timelineLineRef.current, { scaleY: 0 });
@@ -234,7 +271,6 @@ export function HomeClient() {
     .map((g) => ({ ...g, visibleSkills: g.skills.filter((s) => s.visible) }))
     .filter((g) => g.visibleSkills.length > 0);
   const totalSkills = visibleSkillGroups.reduce((acc, g) => acc + g.visibleSkills.length, 0);
-  const focusText = localize(profile.focusAreas).trim() || localize(profile.shortBio).trim();
   const showDomain = Boolean(profile.websiteDomain && profile.websiteDomain !== 'localhost');
   const servicesGridClass =
     services.length === 1
@@ -266,46 +302,36 @@ export function HomeClient() {
   return (
     <div ref={pageRef}>
       {/* 1. HERO SECTION — CINEMATIC MONOCHROME CUTOUT POSTER */}
-      <section className="relative overflow-hidden border-b border-white/10 bg-[#050505] text-white">
-        {/* Subtle studio backlight behind portrait */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[44%] h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-3xl"
-          style={{
-            background: 'radial-gradient(circle, rgba(255,255,255,0.45) 0%, transparent 70%)',
-          }}
-        />
-
-        {/* Layer 1: Background-Removed Color Portrait scaled & centered to balance the Hero */}
+      <section
+        ref={heroSectionRef}
+        className="relative isolate overflow-hidden border-b border-white/10 bg-[#050505] text-white"
+      >
+        {/* The portrait has transparent space above the head. */}
         <div
           ref={portraitRef}
-          className="pointer-events-none absolute bottom-0 left-1/2 z-10 w-[350px] max-w-[92vw] -translate-x-1/2 sm:w-[460px] md:w-[560px] lg:w-[620px]"
+          className="pointer-events-none absolute inset-y-0 left-1/2 z-20 flex w-[360px] max-w-[92vw] -translate-x-1/2 items-end justify-center sm:w-[480px] md:w-[580px] lg:w-[640px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/hero-portrait-cutout.png?v=2"
             alt={profile.fullName}
-            className="block h-auto w-full object-contain drop-shadow-[0_14px_40px_rgba(0,0,0,0.92)]"
-            style={{
-              maskImage: 'linear-gradient(to bottom, black 74%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, black 74%, transparent 100%)',
-            }}
+            className="block h-auto max-h-full w-auto max-w-full object-contain brightness-[1.11] contrast-[1.03]"
           />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#050505] to-transparent sm:h-16" />
         </div>
 
-        <div className="relative z-20 flex min-h-[580px] w-full flex-col justify-end px-4 pb-6 pt-[var(--header-height)] sm:min-h-[720px] sm:px-8 sm:pb-8 md:min-h-[780px] md:px-12 md:pb-10">
-          {/* Layer 2: Giant Edge-to-Edge Condensed Typography IN FRONT of Portrait (across torso, keeping face clear) */}
+        <div className="relative flex min-h-[580px] w-full flex-col justify-end px-4 pb-6 pt-[var(--header-height)] sm:min-h-[720px] sm:px-8 sm:pb-8 md:min-h-[780px] md:px-12 md:pb-10">
           <div className="mt-auto mb-4 flex w-full flex-col items-center justify-end pt-48 sm:mb-6 sm:pt-56 md:pt-64">
             <h1
-              className="w-full select-none text-center uppercase leading-[0.86] tracking-[-0.01em] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.8)]"
+              ref={heroTitleRef}
+              className="relative z-10 w-full select-none text-center uppercase leading-[0.86] tracking-[-0.01em] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.8)]"
               style={{ fontFamily: 'var(--font-poster), var(--font-display), sans-serif' }}
             >
               <span className="block overflow-hidden py-2 sm:py-3">
-                <span
-                  data-hero-line
-                  className="block whitespace-nowrap text-[clamp(2.85rem,14.5vw,15.5rem)] [transform:scaleY(1.18)]"
-                >
-                  TRAN NGOC MINH
+                <span data-hero-line className="block">
+                  <span className="block whitespace-nowrap text-[clamp(2.85rem,14.5vw,15.5rem)] [transform:scaleY(1.18)]">
+                    TRAN NGOC MINH
+                  </span>
                 </span>
               </span>
             </h1>
@@ -313,7 +339,7 @@ export function HomeClient() {
             {/* Flanking Captions under giant text */}
             <div
               data-hero-meta
-              className="mx-auto mt-4 flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 text-center text-xs font-medium text-white/85 sm:mt-7 sm:flex-row sm:text-left sm:text-sm"
+              className="relative z-30 mx-auto mt-4 flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 text-center text-xs font-medium text-white/85 sm:mt-7 sm:flex-row sm:text-left sm:text-sm"
             >
               <span className="min-h-[2.25rem] sm:min-h-0">{localize(profile.headline)}</span>
               {heroSocials.length > 0 && (
@@ -325,7 +351,7 @@ export function HomeClient() {
                       title={social.title ?? social.label}
                       target={social.external ? '_blank' : undefined}
                       rel={social.external ? 'noreferrer' : undefined}
-                      className="inline-flex items-center gap-1 rounded-sm border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[11px] text-white/80 backdrop-blur-xs transition-colors hover:border-white/45 hover:text-white"
+                      className="inline-flex items-center gap-1 rounded-sm border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[11px] text-white/80 backdrop-blur-sm transition-colors hover:border-white/45 hover:text-white"
                     >
                       <span>{social.label}</span>
                       <ArrowUpRight className="h-3 w-3 opacity-70" />
@@ -354,7 +380,7 @@ export function HomeClient() {
               <MagneticButton>
                 <Link
                   href="/contact"
-                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-sm border border-white/25 bg-black/60 px-3 text-[11px] font-medium text-white backdrop-blur-xs transition-colors hover:border-white/50 hover:bg-black/75 sm:gap-2 sm:px-4 sm:text-xs"
+                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-sm border border-white/25 bg-black/60 px-3 text-[11px] font-medium text-white backdrop-blur-sm transition-colors hover:border-white/50 hover:bg-black/75 sm:gap-2 sm:px-4 sm:text-xs"
                 >
                   <span>{t.common.contactMe}</span>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
@@ -362,7 +388,7 @@ export function HomeClient() {
               </MagneticButton>
               <Link
                 href="/resume"
-                className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-sm border border-white/15 bg-black/60 px-2.5 font-mono text-[10px] uppercase tracking-wider text-white/80 backdrop-blur-xs transition-colors hover:border-white/40 hover:text-white sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
+                className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-sm border border-white/15 bg-black/60 px-2.5 font-mono text-[10px] uppercase tracking-wider text-white/80 backdrop-blur-sm transition-colors hover:border-white/40 hover:text-white sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
               >
                 <span>{t.nav.downloadCv}</span>
                 <ArrowDown className="h-3 w-3 shrink-0" />
@@ -404,38 +430,17 @@ export function HomeClient() {
 
           <RevealSection
             variant="stagger"
-            className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-12"
+            className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
           >
-            {/* Wide Statement Tile */}
-            <div
-              data-reveal-item
-              className="col-span-2 flex flex-col justify-between rounded-md border border-border-subtle bg-surface-card p-5 sm:p-7 md:col-span-7 lg:col-span-8"
-            >
-              <div className="flex items-center justify-between">
-                <span className="mono-label">{t.home.focusLabel}</span>
-                <Layers className="h-4 w-4 text-fg-muted" />
-              </div>
-              <div className="mt-6 sm:mt-8">
-                <p className="font-display text-lg font-medium leading-snug text-fg-primary sm:text-xl md:text-2xl">
-                  {focusText}
-                </p>
-                {localize(profile.availabilityNote).trim() && (
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-fg-secondary sm:mt-4">
-                    {localize(profile.availabilityNote)}
-                  </p>
-                )}
-              </div>
-            </div>
-
             {/* Real Metric Tile: Published Case Studies */}
             <div
               data-reveal-item
-              className="col-span-2 flex flex-col justify-between rounded-md border border-border-subtle bg-bg-inverse p-5 text-fg-inverse sm:p-7 md:col-span-5 lg:col-span-4"
+              className="col-span-2 flex flex-col justify-between rounded-md border border-border-subtle bg-bg-inverse p-5 text-fg-inverse sm:col-span-1 sm:p-6"
             >
               <span className="font-mono text-xs uppercase tracking-[0.08em] opacity-70">
                 {t.home.publishedProjectsLabel}
               </span>
-              <div className="mt-6 flex items-baseline justify-between sm:mt-8">
+              <div className="mt-6 flex items-baseline justify-between gap-2 sm:mt-8">
                 <span className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
                   {String(projects.length).padStart(2, '0')}
                 </span>
@@ -449,31 +454,17 @@ export function HomeClient() {
               </div>
             </div>
 
-            {/* Location Tile */}
-            <div
-              data-reveal-item
-              className="col-span-1 flex flex-col justify-between rounded-md border border-border-subtle bg-bg-secondary p-4 sm:p-6 md:col-span-4"
-            >
-              <div className="flex items-center justify-between">
-                <span className="mono-label">{t.home.locationLabel}</span>
-                <MapPin className="h-4 w-4 shrink-0 text-fg-muted" />
-              </div>
-              <p className="mt-4 text-sm font-medium text-fg-primary sm:mt-6 sm:text-base">
-                {localize(profile.location)}
-              </p>
-            </div>
-
             {/* Tech Stack Tile */}
             <div
               data-reveal-item
-              className="col-span-1 flex flex-col justify-between rounded-md border border-border-subtle bg-surface-card p-4 sm:p-6 md:col-span-4"
+              className="col-span-1 flex flex-col justify-between rounded-md border border-border-subtle bg-surface-card p-5 sm:p-6"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="mono-label">{t.home.techStackLabel}</span>
                 <Code2 className="h-4 w-4 shrink-0 text-fg-muted" />
               </div>
-              <div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:mt-6 sm:gap-3">
-                <span className="font-display text-2xl font-semibold text-fg-primary sm:text-3xl">
+              <div className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:mt-8 sm:gap-2.5">
+                <span className="font-display text-3xl font-semibold tracking-tight text-fg-primary sm:text-4xl">
                   {totalSkills}
                 </span>
                 <span className="font-mono text-[11px] text-fg-muted sm:text-xs">
@@ -482,13 +473,30 @@ export function HomeClient() {
               </div>
             </div>
 
+            {/* Location Tile */}
+            <div
+              data-reveal-item
+              className="col-span-1 flex flex-col justify-between rounded-md border border-border-subtle bg-bg-secondary p-5 sm:p-6"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="mono-label">{t.home.locationLabel}</span>
+                <MapPin className="h-4 w-4 shrink-0 text-fg-muted" />
+              </div>
+              <p className="mt-6 text-sm font-medium text-fg-primary sm:mt-8 sm:text-base">
+                {localize(profile.location)}
+              </p>
+            </div>
+
             {/* Bilingual Tile */}
             <div
               data-reveal-item
-              className="col-span-2 flex flex-col justify-between rounded-md border border-border-subtle bg-surface-card p-4 sm:p-6 md:col-span-4"
+              className="col-span-2 flex flex-col justify-between rounded-md border border-border-subtle bg-surface-card p-5 sm:col-span-1 sm:p-6"
             >
-              <span className="mono-label">{t.home.languagesLabel}</span>
-              <p className="mt-4 text-sm font-medium text-fg-primary sm:mt-6 sm:text-base">
+              <div className="flex items-center justify-between gap-2">
+                <span className="mono-label">{t.home.languagesLabel}</span>
+                <Globe className="h-4 w-4 shrink-0 text-fg-muted" />
+              </div>
+              <p className="mt-6 text-sm font-medium text-fg-primary sm:mt-8 sm:text-base">
                 {t.home.languagesValue}
               </p>
             </div>
@@ -576,7 +584,7 @@ export function HomeClient() {
             <div className="space-y-6 md:space-y-8">
               {displayProjects.map((project, idx) => (
                 <RevealSection key={project.id} variant="clip-reveal">
-                  <article className="group grid grid-cols-1 overflow-hidden rounded-md border border-border-subtle bg-surface-card transition-colors duration-300 hover:border-border-strong lg:grid-cols-12">
+                  <article className="editorial-card group grid grid-cols-1 overflow-hidden rounded-md border border-border-subtle bg-surface-card hover:border-border-strong lg:grid-cols-12">
                     {/* Project Visual Preview Frame */}
                     <Link
                       href={`/projects/${project.slug}`}
@@ -735,11 +743,12 @@ export function HomeClient() {
                 className="absolute bottom-2 left-2 top-2 w-px origin-top bg-fg-primary"
               />
 
-              <div className="space-y-6 md:space-y-8">
+              <RevealSection variant="stagger" className="space-y-6 md:space-y-8">
                 {experiences.map((exp) => (
                   <div
                     key={exp.id}
-                    className="relative rounded-md border border-border-subtle bg-bg-primary p-5 md:p-7"
+                    data-reveal-item
+                    className="editorial-card relative rounded-md border border-border-subtle bg-bg-primary p-5 hover:border-border-strong md:p-7"
                   >
                     <span
                       aria-hidden="true"
@@ -760,7 +769,7 @@ export function HomeClient() {
                     </p>
                   </div>
                 ))}
-              </div>
+              </RevealSection>
             </div>
           </div>
         </section>
@@ -793,7 +802,7 @@ export function HomeClient() {
               {services.map((service, idx) => (
                 <div
                   key={service.id}
-                  className="flex flex-col justify-between rounded-md border border-border-subtle bg-surface-card p-5 transition-colors duration-200 hover:border-border-strong sm:p-6"
+                  className="editorial-card flex flex-col justify-between rounded-md border border-border-subtle bg-surface-card p-5 hover:border-border-strong sm:p-6"
                 >
                   <div>
                     <span className="font-mono text-xs text-fg-muted">
@@ -830,9 +839,9 @@ export function HomeClient() {
                 {t.home.githubHeading}
               </h2>
             </div>
-            {github.profileUrl && (
+            {(github.profileUrl || resolvedGithub) && (
               <a
-                href={github.profileUrl}
+                href={github.profileUrl || resolvedGithub}
                 target="_blank"
                 rel="noreferrer"
                 className="editorial-link text-sm font-medium text-fg-primary"
@@ -845,42 +854,43 @@ export function HomeClient() {
 
           {github.available ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-                <div className="rounded-md border border-border-subtle bg-bg-primary p-4 sm:p-6">
+              <RevealSection variant="stagger" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                <div data-reveal-item className="rounded-md border border-border-subtle bg-bg-primary p-4 sm:p-6">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="mono-label truncate">{t.home.githubRepos}</span>
+                    <span className="mono-label">{t.home.githubRepos}</span>
                     <FolderGit2 className="hidden h-4 w-4 shrink-0 text-fg-muted sm:block" />
                   </div>
                   <p className="mt-3 font-display text-2xl font-semibold text-fg-primary sm:mt-4 sm:text-3xl">
                     {github.publicRepos ?? t.common.notAvailable}
                   </p>
                 </div>
-                <div className="rounded-md border border-border-subtle bg-bg-primary p-4 sm:p-6">
+                <div data-reveal-item className="rounded-md border border-border-subtle bg-bg-primary p-4 sm:p-6">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="mono-label truncate">{t.home.githubRecentCommits}</span>
+                    <span className="mono-label">{t.home.githubRecentCommits}</span>
                     <GitBranch className="hidden h-4 w-4 shrink-0 text-fg-muted sm:block" />
                   </div>
                   <p className="mt-3 font-display text-2xl font-semibold text-fg-primary sm:mt-4 sm:text-3xl">
                     {github.recentCommitsCount ?? t.common.notAvailable}
                   </p>
                 </div>
-                <div className="rounded-md border border-border-subtle bg-bg-primary p-4 sm:p-6">
-                  <span className="mono-label block truncate">{t.home.githubFollowers}</span>
+                <div data-reveal-item className="col-span-2 rounded-md border border-border-subtle bg-bg-primary p-4 sm:col-span-1 sm:p-6">
+                  <span className="mono-label block">{t.home.githubFollowers}</span>
                   <p className="mt-3 font-display text-2xl font-semibold text-fg-primary sm:mt-4 sm:text-3xl">
                     {github.followers ?? t.common.notAvailable}
                   </p>
                 </div>
-              </div>
+              </RevealSection>
 
               {github.recentRepos.length > 0 && (
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <RevealSection variant="stagger" className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   {github.recentRepos.slice(0, 3).map((repo) => (
                     <a
                       key={repo.name}
+                      data-reveal-item
                       href={repo.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="group flex flex-col justify-between rounded-md border border-border-subtle bg-bg-primary p-5 transition-colors hover:border-border-strong"
+                      className="editorial-card group flex flex-col justify-between rounded-md border border-border-subtle bg-bg-primary p-5 hover:border-border-strong"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
@@ -901,21 +911,14 @@ export function HomeClient() {
                       </div>
                     </a>
                   ))}
-                </div>
+                </RevealSection>
               )}
             </div>
           ) : (
             <div className="rounded-md border border-border-default bg-bg-primary p-6 sm:p-7">
               <div className="flex items-start gap-4">
                 <GitBranch className="mt-0.5 h-5 w-5 shrink-0 text-fg-primary" />
-                <div>
-                  <h3 className="text-base font-medium text-fg-primary">
-                    {t.home.githubFallbackTitle}
-                  </h3>
-                  <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-fg-secondary">
-                    {t.home.githubFallbackBody}
-                  </p>
-                </div>
+                <p className="text-base text-fg-primary">{t.home.githubFallbackTitle}</p>
               </div>
             </div>
           )}

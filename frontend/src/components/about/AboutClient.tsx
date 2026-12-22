@@ -296,7 +296,7 @@ export function AboutClient() {
           <div className="container-editorial">
             <p className="mono-label mb-8">{t.about.skillsTitle}</p>
             <RevealSection
-              variant="slide-up"
+              variant="stagger"
               className={`grid grid-cols-1 gap-4 md:gap-6 ${
                 visibleSkillGroups.length === 1 ? '' : 'md:grid-cols-2'
               }`}
@@ -304,7 +304,8 @@ export function AboutClient() {
               {visibleSkillGroups.map((group) => (
                 <div
                   key={group.id}
-                  className="rounded-md border border-border-subtle bg-surface-card p-5 transition-colors hover:border-border-strong sm:p-7"
+                  data-reveal-item
+                  className="editorial-card rounded-md border border-border-subtle bg-surface-card p-5 hover:border-border-strong sm:p-7"
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <h2 className="font-display text-lg font-semibold text-fg-primary">
@@ -347,11 +348,12 @@ export function AboutClient() {
                   <BookOpen className="h-4 w-4 text-fg-muted" />
                   <h2 className="mono-label">{t.about.educationTitle}</h2>
                 </div>
-                <div className="space-y-4">
+                <RevealSection variant="stagger" className="space-y-4">
                   {education.map((edu) => (
                     <div
                       key={edu.id}
-                      className="rounded-md border border-border-subtle bg-bg-primary p-5 sm:p-6"
+                      data-reveal-item
+                      className="editorial-card rounded-md border border-border-subtle bg-bg-primary p-5 hover:border-border-strong sm:p-6"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <h3 className="font-display text-base font-semibold text-fg-primary">
@@ -369,7 +371,7 @@ export function AboutClient() {
                       )}
                     </div>
                   ))}
-                </div>
+                </RevealSection>
               </div>
             )}
 
@@ -379,11 +381,12 @@ export function AboutClient() {
                   <Award className="h-4 w-4 text-fg-muted" />
                   <h2 className="mono-label">{t.about.certificationsTitle}</h2>
                 </div>
-                <div className="space-y-4">
+                <RevealSection variant="stagger" className="space-y-4">
                   {certifications.map((cert) => (
                     <div
                       key={cert.id}
-                      className="rounded-md border border-border-subtle bg-bg-primary p-5 sm:p-6"
+                      data-reveal-item
+                      className="editorial-card rounded-md border border-border-subtle bg-bg-primary p-5 hover:border-border-strong sm:p-6"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <h3 className="font-display text-base font-semibold text-fg-primary">
@@ -405,7 +408,7 @@ export function AboutClient() {
                       )}
                     </div>
                   ))}
-                </div>
+                </RevealSection>
               </div>
             )}
           </div>

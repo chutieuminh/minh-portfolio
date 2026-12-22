@@ -12,6 +12,7 @@ import { useI18n } from '@/lib/i18n/context';
 import type { Inquiry, InquiryStatus } from '@/types/domain';
 import { cn } from '@/lib/cn';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminNotice } from '@/components/admin/AdminUi';
 import {
   Badge,
   Button,
@@ -134,15 +135,15 @@ export default function AdminInquiriesPage() {
         <div className="space-y-5">
           {/* Status Pipeline Filters */}
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="admin-sidebar-scroll flex flex-nowrap gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
                 className={cn(
-                  'rounded-sm border px-3 py-1.5 font-mono text-xs',
+                  'shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 font-mono text-xs transition-colors',
                   statusFilter === 'all'
                     ? 'border-bg-inverse bg-bg-inverse text-fg-inverse'
-                    : 'border-border-default bg-bg-primary text-fg-secondary',
+                    : 'border-border-default bg-bg-primary text-fg-secondary hover:border-border-strong hover:text-fg-primary',
                 )}
               >
                 All ({inquiries.length})
@@ -155,10 +156,10 @@ export default function AdminInquiriesPage() {
                     type="button"
                     onClick={() => setStatusFilter(st)}
                     className={cn(
-                      'rounded-sm border px-3 py-1.5 font-mono text-xs',
+                      'shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 font-mono text-xs transition-colors',
                       statusFilter === st
                         ? 'border-bg-inverse bg-bg-inverse text-fg-inverse'
-                        : 'border-border-default bg-bg-primary text-fg-secondary',
+                        : 'border-border-default bg-bg-primary text-fg-secondary hover:border-border-strong hover:text-fg-primary',
                     )}
                   >
                     {t.crmStatus[st]} ({count})
@@ -167,7 +168,7 @@ export default function AdminInquiriesPage() {
               })}
             </div>
 
-            <div className="relative w-full md:w-72">
+            <div className="relative w-full shrink-0 md:w-64 lg:w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted" />
               <Input
                 value={search}
@@ -178,10 +179,10 @@ export default function AdminInquiriesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
             {/* Lead List */}
-            <Card className="p-0 lg:col-span-5">
-              <div className="divide-y divide-border-subtle">
+            <Card className="overflow-hidden p-0 sm:p-0 lg:col-span-5">
+              <div className="admin-sidebar-scroll divide-y divide-border-subtle lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto">
                 {filtered.length === 0 ? (
                   <p className="p-6 text-xs text-fg-muted">{t.common.emptyState}</p>
                 ) : (
@@ -267,10 +268,12 @@ export default function AdminInquiriesPage() {
                         {selected.attachments.map((att) => (
                           <li
                             key={att.id}
-                            className="flex items-center gap-2 rounded-sm border border-border-subtle px-3 py-2 font-mono text-xs"
+                            className="flex flex-wrap items-center gap-2 rounded-sm border border-border-subtle px-3 py-2 font-mono text-xs"
                           >
-                            <Paperclip className="h-3.5 w-3.5 text-fg-muted" />
-                            <span>{att.url ? <a className="underline" href={att.url}>{att.fileName}</a> : att.fileName}</span>
+                            <Paperclip className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
+                            <span className="min-w-0 truncate">
+                              {att.url ? <a className="underline" href={att.url}>{att.fileName}</a> : att.fileName}
+                            </span>
                             <span className="text-fg-muted">
                               ({(att.sizeBytes / 1024).toFixed(0)} KB)
                             </span>
@@ -289,7 +292,7 @@ export default function AdminInquiriesPage() {
                       placeholder="Optional note (required for Cancel / Reopen)..."
                       className="mb-3 h-9 text-xs"
                     />
-                    {actionError && <p className="mb-2 text-xs font-medium">{actionError}</p>}
+                    {actionError && <AdminNotice message={actionError} variant="error" className="mb-3" />}
                     <div className="flex flex-wrap gap-2">
                       {ALLOWED_CRM_TRANSITIONS[selected.status].map((next) => (
                         <Button
@@ -308,7 +311,7 @@ export default function AdminInquiriesPage() {
                   {/* Internal Notes */}
                   <div className="border-t border-border-subtle pt-5">
                     <h3 className="mono-label mb-3">Internal Notes</h3>
-                    <form onSubmit={handleAddNote} className="mb-4 flex gap-2">
+                    <form onSubmit={handleAddNote} className="mb-4 flex flex-col gap-2 sm:flex-row">
                       <Textarea
                         rows={2}
                         value={newNote}
@@ -316,7 +319,7 @@ export default function AdminInquiriesPage() {
                         placeholder="Add private consultation note..."
                         className="text-xs"
                       />
-                      <Button type="submit" size="sm" disabled={addingNote} className="self-end">
+                      <Button type="submit" size="sm" disabled={addingNote} className="w-full sm:w-auto sm:self-end">
                         <MessageSquarePlus className="h-3.5 w-3.5" />
                         {addingNote ? 'Adding...' : 'Add'}
                       </Button>

@@ -20,6 +20,7 @@ import type { DashboardData } from '@/types/domain';
 import type { DashboardQueryParams } from '@/types/api';
 import { cn } from '@/lib/cn';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminNotice } from '@/components/admin/AdminUi';
 import { Badge, Button, Card, ErrorState, Input, LoadingSkeleton, Select } from '@/components/ui/Primitives';
 
 const RANGES: Array<{ value: DashboardQueryParams['range']; label: string }> = [
@@ -120,13 +121,31 @@ export default function AdminDashboardPage() {
         </div>
       }
     >
-      <div className="mb-5 flex flex-wrap gap-2">
-        {range === 'custom' && <>
-          <Input aria-label="From date" type="date" value={from} onChange={e => setFrom(e.target.value)} />
-          <Input aria-label="To date" type="date" value={to} onChange={e => setTo(e.target.value)} />
-        </>}
-        <Select className="w-auto" aria-label="Aggregation" value={interval}
-          onChange={e => setInterval(e.target.value as typeof interval)}>
+      <div className="mb-5 flex flex-wrap items-center gap-2.5">
+        {range === 'custom' && (
+          <>
+            <Input
+              aria-label="From date"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="h-9 w-full text-xs sm:w-40"
+            />
+            <Input
+              aria-label="To date"
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="h-9 w-full text-xs sm:w-40"
+            />
+          </>
+        )}
+        <Select
+          className="h-9 w-full text-xs sm:w-36"
+          aria-label="Aggregation"
+          value={interval}
+          onChange={(e) => setInterval(e.target.value as typeof interval)}
+        >
           <option value="daily">Daily</option>
           <option value="weekly">Weekly</option>
           <option value="monthly">Monthly</option>
@@ -143,7 +162,7 @@ export default function AdminDashboardPage() {
       ) : (
         <div className="space-y-6">
           {/* 6 KPI Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
             {[
               { label: 'Page Views', value: String(data.kpis.pageViews) },
               { label: 'Sessions', value: String(data.kpis.sessions) },
@@ -156,9 +175,9 @@ export default function AdminDashboardPage() {
                   data.kpis.conversionRate === null ? 'N/A' : `${data.kpis.conversionRate}%`,
               },
             ].map((kpi) => (
-              <Card key={kpi.label} className="p-5">
-                <p className="mono-label">{kpi.label}</p>
-                <p className="mt-3 font-display text-2xl font-semibold text-fg-primary">
+              <Card key={kpi.label} className="p-4 sm:p-5">
+                <p className="mono-label truncate">{kpi.label}</p>
+                <p className="mt-2.5 font-display text-xl font-semibold text-fg-primary sm:mt-3 sm:text-2xl">
                   {kpi.value}
                 </p>
               </Card>
@@ -336,11 +355,7 @@ export default function AdminDashboardPage() {
                 <Bell className="h-4 w-4 text-fg-muted" />
                 <h2 className="font-display text-sm font-semibold">Notifications & Telegram Log</h2>
               </div>
-              {retryError && (
-                <p role="alert" className="mb-3 rounded-sm border border-border-strong bg-bg-secondary px-3 py-2 text-xs text-fg-primary">
-                  {retryError}
-                </p>
-              )}
+              {retryError && <AdminNotice message={retryError} variant="error" className="mb-3" />}
               {data.notifications.length === 0 ? (
                 <p className="text-xs text-fg-muted">{t.common.emptyState}</p>
               ) : (

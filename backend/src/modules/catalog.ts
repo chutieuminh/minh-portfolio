@@ -11,8 +11,8 @@ import { type MediaStore, publicMediaUrl } from './media.js';
 const qPublic = z.object({ locale: locale.default('en'), ...pagination });
 const kindSchemas = { experiences: experienceInput, education: educationInput, certifications: certInput };
 type Kind = keyof typeof kindSchemas;
-const dateOrder = (start: string, end: string | null) => {
-  if (end && start > end) throw invalid('End date must be on or after start date.');
+const dateOrder = (start: string | null, end: string | null) => {
+  if (start && end && start > end) throw invalid('End date must be on or after start date.');
 };
 type Row = Record<string, unknown> & { id: string };
 type Repo<S extends z.ZodObject> = {
@@ -103,7 +103,8 @@ export function buildCatalog(db: Database, assets: MediaStore) {
     const { startDate, endDate, mediaId } = row;
     const period = row.payload.period || (startDate ? startDate + (endDate ? ' – ' + endDate : '') : '');
     return {
-      ...row.payload, id: row.id, startDate, endDate, mediaId, sortOrder: row.sortOrder, visible: row.visible,
+      ...row.payload, id: row.id, startDate, endDate, sortOrder: row.sortOrder, visible: row.visible,
+      ...(row.kind === 'experiences' ? {} : { mediaId }),
       ...(row.kind === 'certifications' ? { fileUrl: mediaId ? publicMediaUrl(mediaId) : null } : { period }),
     };
   };

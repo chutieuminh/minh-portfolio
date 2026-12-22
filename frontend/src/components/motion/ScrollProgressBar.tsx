@@ -53,7 +53,7 @@ export function ScrollProgressBar() {
     >
       <div
         ref={barRef}
-        className="h-full w-full origin-left scale-x-0 bg-fg-primary"
+        className="h-full w-full origin-left scale-x-0 bg-fg-primary transition-transform duration-100 ease-out will-change-transform"
       />
     </div>
   );

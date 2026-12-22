@@ -15,6 +15,7 @@ import type {
   SkillGroup,
 } from '@/types/domain';
 import { cn } from '@/lib/cn';
+import { RevealSection } from '@/components/motion/RevealSection';
 import { Badge, Button, ErrorState, LoadingSkeleton } from '@/components/ui/Primitives';
 
 interface ResumeData {
@@ -206,101 +207,130 @@ export function ResumeClient() {
       </div>
 
       {/* Structured Printable Online CV Document */}
-      <section className="mx-auto max-w-4xl rounded-md border border-border-default bg-surface-card p-8 md:p-12">
-        <header className="border-b border-border-default pb-6">
-          <h2 className="font-display text-3xl font-semibold text-fg-primary">
+      <RevealSection variant="slide-up">
+      <section className="mx-auto max-w-4xl rounded-md border border-border-default bg-surface-card p-5 sm:p-8 md:p-12">
+        <div className="border-b border-border-default pb-6">
+          <h2 className="font-display text-2xl font-semibold text-fg-primary sm:text-3xl">
             {profile.fullName}
           </h2>
           <p className="mt-1 text-base text-fg-secondary">{localize(profile.title)}</p>
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs text-fg-muted">
-            <span>{localize(profile.location)}</span>
-            <span>{profile.email}</span>
-            <span>{profile.websiteDomain}</span>
+            {localize(profile.location).trim() && <span>{localize(profile.location)}</span>}
+            {profile.email && <span className="break-all">{profile.email}</span>}
+            {profile.websiteDomain && profile.websiteDomain !== 'localhost' && (
+              <span>{profile.websiteDomain}</span>
+            )}
           </div>
-          <p className="mt-4 text-sm leading-relaxed text-fg-secondary">
-            {localize(profile.shortBio)}
-          </p>
-        </header>
+          {localize(profile.shortBio).trim() && (
+            <p className="mt-4 text-sm leading-relaxed text-fg-secondary">
+              {localize(profile.shortBio)}
+            </p>
+          )}
+        </div>
 
         {/* Skills */}
-        <div className="border-b border-border-subtle py-6">
-          <h3 className="mono-label mb-4">{t.about.skillsTitle}</h3>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {skillGroups.map((group) => (
-              <div key={group.id}>
-                <p className="text-xs font-semibold uppercase tracking-wider text-fg-primary">
-                  {localize(group.name)}
-                </p>
-                <p className="mt-1 text-sm text-fg-secondary">
-                  {group.skills
-                    .filter((s) => s.visible)
-                    .map((s) => s.name)
-                    .join(', ')}
-                </p>
-              </div>
-            ))}
+        {skillGroups.some((g) => g.skills.some((s) => s.visible)) && (
+          <div className="border-b border-border-subtle py-6">
+            <h3 className="mono-label mb-4">{t.about.skillsTitle}</h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {skillGroups
+                .filter((g) => g.skills.some((s) => s.visible))
+                .map((group) => (
+                  <div key={group.id}>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-fg-primary">
+                      {localize(group.name)}
+                    </p>
+                    <p className="mt-1 text-sm text-fg-secondary">
+                      {group.skills
+                        .filter((s) => s.visible)
+                        .map((s) => s.name)
+                        .join(', ')}
+                    </p>
+                  </div>
+                ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Experience */}
-        <div className="border-b border-border-subtle py-6">
-          <h3 className="mono-label mb-4">{t.nav.experience}</h3>
-          <div className="space-y-5">
-            {experiences.map((exp) => (
-              <div key={exp.id}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-semibold text-fg-primary">{localize(exp.role)}</p>
-                  <span className="font-mono text-xs text-fg-muted">{exp.period}</span>
+        {experiences.length > 0 && (
+          <div className="border-b border-border-subtle py-6">
+            <h3 className="mono-label mb-4">{t.nav.experience}</h3>
+            <div className="space-y-5">
+              {experiences.map((exp) => (
+                <div key={exp.id}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="font-semibold text-fg-primary">{localize(exp.role)}</p>
+                    <span className="font-mono text-xs text-fg-muted">{exp.period}</span>
+                  </div>
+                  <p className="text-sm text-fg-secondary">{exp.organization}</p>
+                  {localize(exp.summary).trim() && (
+                    <p className="mt-1.5 text-sm text-fg-secondary">{localize(exp.summary)}</p>
+                  )}
                 </div>
-                <p className="text-sm text-fg-secondary">{exp.organization}</p>
-                <p className="mt-1.5 text-sm text-fg-secondary">{localize(exp.summary)}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Selected Projects */}
-        <div className="border-b border-border-subtle py-6">
-          <h3 className="mono-label mb-4">{t.nav.projects}</h3>
-          <div className="space-y-4">
-            {projects.map((p) => (
-              <div key={p.id}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-semibold text-fg-primary">{localize(p.title)}</p>
-                  <span className="font-mono text-xs text-fg-muted">{p.techStack.join(' · ')}</span>
+        {projects.length > 0 && (
+          <div className="border-b border-border-subtle py-6">
+            <h3 className="mono-label mb-4">{t.nav.projects}</h3>
+            <div className="space-y-4">
+              {projects.map((p) => (
+                <div key={p.id}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="font-semibold text-fg-primary">{localize(p.title)}</p>
+                    {p.techStack.length > 0 && (
+                      <span className="font-mono text-xs text-fg-muted">{p.techStack.join(' · ')}</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-sm text-fg-secondary">{localize(p.summary)}</p>
                 </div>
-                <p className="mt-1 text-sm text-fg-secondary">{localize(p.summary)}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Education & Certifications */}
-        <div className="grid grid-cols-1 gap-6 pt-6 sm:grid-cols-2">
-          <div>
-            <h3 className="mono-label mb-3">{t.about.educationTitle}</h3>
-            {education.map((edu) => (
-              <div key={edu.id} className="mb-3">
-                <p className="text-sm font-semibold text-fg-primary">{edu.institution}</p>
-                <p className="text-xs text-fg-secondary">
-                  {localize(edu.degree)} · {edu.period}
-                </p>
+        {(education.length > 0 || certifications.length > 0) && (
+          <div
+            className={cn(
+              'grid grid-cols-1 gap-6 pt-6',
+              education.length > 0 && certifications.length > 0 && 'sm:grid-cols-2',
+            )}
+          >
+            {education.length > 0 && (
+              <div>
+                <h3 className="mono-label mb-3">{t.about.educationTitle}</h3>
+                {education.map((edu) => (
+                  <div key={edu.id} className="mb-3">
+                    <p className="text-sm font-semibold text-fg-primary">{edu.institution}</p>
+                    <p className="text-xs text-fg-secondary">
+                      {localize(edu.degree)} · {edu.period}
+                    </p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div>
-            <h3 className="mono-label mb-3">{t.about.certificationsTitle}</h3>
-            {certifications.map((cert) => (
-              <div key={cert.id} className="mb-3">
-                <p className="text-sm font-semibold text-fg-primary">{cert.name}</p>
-                <p className="text-xs text-fg-secondary">
-                  {cert.issuer} · {cert.issueDate}
-                </p>
+            )}
+            {certifications.length > 0 && (
+              <div>
+                <h3 className="mono-label mb-3">{t.about.certificationsTitle}</h3>
+                {certifications.map((cert) => (
+                  <div key={cert.id} className="mb-3">
+                    <p className="text-sm font-semibold text-fg-primary">{cert.name}</p>
+                    <p className="text-xs text-fg-secondary">
+                      {cert.issuer} · {cert.issueDate}
+                    </p>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
-        </div>
+        )}
       </section>
+      </RevealSection>
     </div>
   );
 }

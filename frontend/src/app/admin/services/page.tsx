@@ -6,6 +6,7 @@ import { apiClient, peekViewCache, setViewCache } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import type { ServiceItem } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminCardHeader, AdminEmptyState, AdminNotice, type AdminNoticeState } from '@/components/admin/AdminUi';
 import { Badge, Button, Card, Input, LoadingSkeleton, Textarea } from '@/components/ui/Primitives';
 
 export default function AdminServicesPage() {
@@ -15,27 +16,30 @@ export default function AdminServicesPage() {
   const [baseline, setBaseline] = useState<typeof services>(() => cached ?? []);
   const [loading, setLoading] = useState(() => !cached);
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AdminNoticeState | null>(null);
 
   useEffect(() => {
     void apiClient.getAdminServices().then(rows => {
       setViewCache('admin:services', rows);
       setServices(rows);
       setBaseline(rows);
-    }).catch(error => setSavedMsg(error.message)).finally(() => setLoading(false));
+    }).catch(error => setNotice({ variant: 'error', message: error.message })).finally(() => setLoading(false));
   }, []);
 
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
-    setSavedMsg(null);
+    setNotice(null);
     try {
       const rows = await apiClient.saveServices(services, baseline);
       setServices(rows);
       setBaseline(rows);
-      setSavedMsg('Services updated.');
+      setNotice({ variant: 'info', message: 'Services updated.' });
     } catch (error) {
-      setSavedMsg(error instanceof Error ? error.message : t.common.errorFallback);
+      setNotice({
+        variant: 'error',
+        message: error instanceof Error ? error.message : t.common.errorFallback,
+      });
     } finally {
       setSaving(false);
     }
@@ -61,63 +65,61 @@ export default function AdminServicesPage() {
       {loading ? (
         <LoadingSkeleton rows={4} />
       ) : (
-        <div className="space-y-4">
-          {savedMsg && <p className="font-mono text-xs text-fg-secondary">{savedMsg}</p>}
-          {services.length === 0 && (
-            <Card>
-              <p className="text-xs text-fg-muted">{t.common.emptyState}</p>
-            </Card>
-          )}
+        <div className="max-w-5xl space-y-5">
+          {notice && <AdminNotice message={notice.message} variant={notice.variant} />}
+          {services.length === 0 && <AdminEmptyState message={t.common.emptyState} />}
           {services.map((srv, idx) => (
             <Card key={srv.id} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="mono-label">Service #{idx + 1}</span>
-                  {srv.status === 'archived' ? (
+              <AdminCardHeader
+                eyebrow={`Service #${idx + 1}`}
+                badge={
+                  srv.status === 'archived' ? (
                     <Badge variant="subtle">Archived</Badge>
                   ) : (
                     <Badge variant={srv.visible ? 'solid' : 'outline'}>
                       {srv.visible ? 'Published' : 'Draft'}
                     </Badge>
-                  )}
-                </div>
-                <div className="flex items-center gap-3">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={srv.visible}
-                      onChange={(e) =>
+                  )
+                }
+                actions={
+                  <>
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-fg-secondary">
+                      <input
+                        type="checkbox"
+                        checked={srv.visible}
+                        onChange={(e) =>
+                          setServices((prev) =>
+                            prev.map((x) =>
+                              x.id === srv.id
+                                ? {
+                                    ...x,
+                                    visible: e.target.checked,
+                                    status: e.target.checked ? 'published' : 'draft',
+                                  }
+                                : x,
+                            ),
+                          )
+                        }
+                      />
+                      <span>Visible on public site</span>
+                    </label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Archive service"
+                      onClick={() =>
                         setServices((prev) =>
-                          prev.map((x) =>
-                            x.id === srv.id
-                              ? {
-                                  ...x,
-                                  visible: e.target.checked,
-                                  status: e.target.checked ? 'published' : 'draft',
-                                }
-                              : x,
+                          prev.map((item) =>
+                            item.id === srv.id ? { ...item, status: 'archived', visible: false } : item,
                           ),
                         )
                       }
-                    />
-                    <span>Visible on public site</span>
-                  </label>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label="Archive service"
-                    onClick={() =>
-                      setServices((prev) =>
-                        prev.map((item) =>
-                          item.id === srv.id ? { ...item, status: 'archived', visible: false } : item,
-                        ),
-                      )
-                    }
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </>
+                }
+              />
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium">Slug *</label>

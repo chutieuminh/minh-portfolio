@@ -44,7 +44,7 @@ const dates = { startDate: date, endDate: date.nullable().default(null) };
 export const experienceInput = z.strictObject({
   organization: text(150), role: localized(), period: optionalText(100).default(''), location: localized(150, 0),
   summary: localized(3000), responsibilities: listOfText(), outcomes: listOfText(),
-  sortOrder, visible: visibility, ...dates,
+  sortOrder, visible: visibility, ...dates, startDate: date.nullable().default(null),
 });
 export const educationInput = z.strictObject({
   institution: text(150), degree: localized(), field: localized(), period: optionalText(100).default(''),

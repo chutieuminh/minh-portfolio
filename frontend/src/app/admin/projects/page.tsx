@@ -7,6 +7,7 @@ import { API_BASE_URL, PROJECT_MEDIA_CONSTRAINTS } from '@/lib/api/config';
 import { useI18n } from '@/lib/i18n/context';
 import type { LocalizedText, Project, ProjectCategory, ProjectMedia, ProjectStatus } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminEmptyState } from '@/components/admin/AdminUi';
 import {
   Badge,
   Button,
@@ -458,40 +459,86 @@ export default function AdminProjectsPage() {
           onRetry={loadData}
           retryLabel={t.common.retry}
         />
+      ) : projects.length === 0 ? (
+        <AdminEmptyState
+          message={t.common.emptyState}
+          action={
+            <Button size="sm" onClick={() => openEditor(createEmptyProject())}>
+              <Plus className="h-3.5 w-3.5" />
+              <span>New Project</span>
+            </Button>
+          }
+        />
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border-subtle bg-bg-secondary font-mono text-[11px] uppercase text-fg-muted">
-              <tr>
-                <th className="px-5 py-3">Title & Slug</th>
-                <th className="px-5 py-3">Category</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Featured</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle">
-              {projects.length === 0 ? (
+        <Card className="overflow-hidden p-0 sm:p-0">
+          {/* Mobile card list */}
+          <div className="divide-y divide-border-subtle md:hidden">
+            {projects.map((p) => (
+              <div key={p.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-fg-primary">{p.title.en}</p>
+                    <p className="truncate font-mono text-xs text-fg-muted">/{p.slug}</p>
+                  </div>
+                  <Badge variant={p.status === 'published' ? 'solid' : 'outline'}>
+                    {p.status}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-fg-muted">
+                    <span>{p.category}</span>
+                    {p.featured && <Badge variant="subtle">Featured</Badge>}
+                  </div>
+                  <div className="inline-flex items-center gap-1.5">
+                    <Button variant="secondary" size="sm" onClick={() => openEditor(p)}>
+                      {t.common.edit}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={deletingId === p.id}
+                      onClick={() => handleDelete(p.id)}
+                      aria-label={`Delete ${p.title.en}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border-subtle bg-bg-secondary font-mono text-[11px] uppercase text-fg-muted">
                 <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-xs text-fg-muted">
-                    {t.common.emptyState}
-                  </td>
+                  <th className="px-5 py-3">Title & Slug</th>
+                  <th className="px-5 py-3">Category</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Featured</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
-              ) : (
-                projects.map((p) => (
-                  <tr key={p.id} className="hover:bg-surface-hover">
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {projects.map((p) => (
+                  <tr key={p.id} className="transition-colors hover:bg-surface-hover">
                     <td className="px-5 py-3.5">
                       <p className="font-medium text-fg-primary">{p.title.en}</p>
                       <p className="font-mono text-xs text-fg-muted">/{p.slug}</p>
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs">{p.category}</td>
-                    <td className="px-5 py-3.5">
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs">
+                      {p.category}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5">
                       <Badge variant={p.status === 'published' ? 'solid' : 'outline'}>
                         {p.status}
                       </Badge>
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs">{p.featured ? 'Yes' : 'No'}</td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs">
+                      {p.featured ? 'Yes' : 'No'}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-2">
                         <Button variant="secondary" size="sm" onClick={() => openEditor(p)}>
                           {t.common.edit}
@@ -508,10 +555,10 @@ export default function AdminProjectsPage() {
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
 

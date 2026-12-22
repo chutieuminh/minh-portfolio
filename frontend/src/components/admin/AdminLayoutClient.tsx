@@ -1,37 +1,23 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import {
-  Award,
-  BarChart3,
-  Briefcase,
-  Cpu,
-  FileText,
-  FolderKanban,
-  Globe,
-  GraduationCap,
-  Image as ImageIcon,
-  Inbox,
-  Layers,
-  LogOut,
-  Settings,
-  User,
-  Users,
-  X,
-} from 'lucide-react';
 import { apiClient } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import type { AdminUser } from '@/types/domain';
 import { cn } from '@/lib/cn';
 import { LoadingSkeleton } from '@/components/ui/Primitives';
+import { AdminSidebar } from './AdminSidebar';
+
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'tnm-admin-sidebar-collapsed';
 
 interface AdminLayoutContextValue {
   user: AdminUser | null;
   checking: boolean;
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
+  sidebarCollapsed: boolean;
+  toggleSidebarCollapsed: () => void;
   refreshSession: () => Promise<void>;
   signOut: () => Promise<void>;
   hasPersistentShell: boolean;
@@ -52,7 +38,31 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);
   const [checking, setChecking] = useState(!isLoginRoute);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY);
+      if (saved === 'true') {
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }, []);
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const refreshSession = useCallback(async () => {
     const session = await apiClient.getAdminSession();
@@ -116,11 +126,22 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       checking,
       sidebarOpen,
       setSidebarOpen,
+      sidebarCollapsed,
+      toggleSidebarCollapsed,
       refreshSession,
       signOut,
       hasPersistentShell: !isLoginRoute,
     }),
-    [user, checking, sidebarOpen, refreshSession, signOut, isLoginRoute],
+    [
+      user,
+      checking,
+      sidebarOpen,
+      sidebarCollapsed,
+      toggleSidebarCollapsed,
+      refreshSession,
+      signOut,
+      isLoginRoute,
+    ],
   );
 
   if (isLoginRoute) {
@@ -130,23 +151,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       </AdminLayoutContext.Provider>
     );
   }
-
-  const navLinks = [
-    { href: '/admin/dashboard', label: t.admin.nav.dashboard, icon: BarChart3 },
-    { href: '/admin/inquiries', label: t.admin.nav.inquiries, icon: Inbox },
-    { href: '/admin/customers', label: t.admin.nav.customers, icon: Users },
-    { href: '/admin/projects', label: t.admin.nav.projects, icon: FolderKanban },
-    { href: '/admin/profile', label: t.admin.nav.profile, icon: User },
-    { href: '/admin/skills', label: t.admin.nav.skills, icon: Cpu },
-    { href: '/admin/experience', label: t.admin.nav.experience, icon: Briefcase },
-    { href: '/admin/education', label: t.admin.nav.education, icon: GraduationCap },
-    { href: '/admin/certifications', label: t.admin.nav.certifications, icon: Award },
-    { href: '/admin/services', label: t.admin.nav.services, icon: Layers },
-    { href: '/admin/resume', label: t.admin.nav.resume, icon: FileText },
-    { href: '/admin/media', label: t.admin.nav.media, icon: ImageIcon },
-    { href: '/admin/seo', label: t.admin.nav.seo, icon: Globe },
-    { href: '/admin/settings', label: t.admin.nav.settings, icon: Settings },
-  ];
 
   if (checking || !user) {
     return (
@@ -161,129 +165,48 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   return (
     <AdminLayoutContext.Provider value={contextValue}>
       <div className="flex min-h-screen bg-bg-secondary text-fg-primary">
-        {/* Persistent Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-border-subtle bg-bg-primary lg:flex">
-          <div className="flex h-16 items-center justify-between border-b border-border-subtle px-5">
-            <div>
-              <p className="font-display text-sm font-semibold">{t.admin.brandTitle}</p>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-fg-muted">
-                {t.admin.brandSubtitle}
-              </p>
-            </div>
-            <Link
-              href="/"
-              className="font-mono text-[10px] uppercase tracking-wider text-fg-muted hover:text-fg-primary"
-            >
-              Site ↗
-            </Link>
-          </div>
-
-          <nav aria-label="Admin navigation" className="flex-1 overflow-y-auto p-3">
-            <ul className="space-y-0.5">
-              {navLinks.map((item) => {
-                const Icon = item.icon;
-                const active = (pendingHref ?? pathname) === item.href;
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={() => {
-                        if (item.href !== pathname) setPendingHref(item.href);
-                      }}
-                      className={cn(
-                        'group relative flex items-center gap-2.5 rounded-sm px-3 py-2 text-xs font-medium transition-colors duration-100',
-                        active
-                          ? 'bg-bg-inverse text-fg-inverse shadow-sm'
-                          : 'text-fg-secondary hover:bg-surface-hover hover:text-fg-primary',
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-
-          <div className="border-t border-border-subtle p-4">
-            <p className="truncate font-mono text-[11px] text-fg-muted">{user.email}</p>
-            <button
-              type="button"
-              onClick={signOut}
-              className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:text-fg-primary"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>{t.admin.signOut}</span>
-            </button>
-          </div>
+        {/* Persistent Sticky Desktop Sidebar */}
+        <aside
+          className={cn(
+            'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border-subtle bg-bg-primary transition-[width] duration-200 ease-editorial lg:flex',
+            sidebarCollapsed ? 'w-[72px]' : 'w-64',
+          )}
+        >
+          <AdminSidebar
+            t={t}
+            pathname={pathname}
+            pendingHref={pendingHref}
+            onNavigate={(href) => {
+              if (href !== pathname) setPendingHref(href);
+            }}
+            user={user}
+            onSignOut={signOut}
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={toggleSidebarCollapsed}
+          />
         </aside>
 
         {/* Mobile Drawer */}
         {sidebarOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div className="flex h-full w-64 flex-col border-r border-border-subtle bg-bg-primary">
-              <div className="flex h-16 shrink-0 items-center justify-between border-b border-border-subtle px-4">
-                <span className="font-display text-sm font-semibold">{t.admin.brandTitle}</span>
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(false)}
-                  aria-label="Close menu"
-                  className="rounded-sm p-1 text-fg-muted hover:bg-surface-hover hover:text-fg-primary"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <nav aria-label="Mobile admin navigation" className="flex-1 overflow-y-auto p-3">
-                <ul className="space-y-1">
-                  {navLinks.map((item) => {
-                    const Icon = item.icon;
-                    const active = pathname === item.href;
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          onClick={() => setSidebarOpen(false)}
-                          className={cn(
-                            'flex items-center gap-2.5 rounded-sm px-3 py-2 text-xs font-medium',
-                            active
-                              ? 'bg-bg-inverse text-fg-inverse'
-                              : 'text-fg-secondary hover:bg-surface-hover',
-                          )}
-                        >
-                          <Icon className="h-3.5 w-3.5 shrink-0" />
-                          <span>{item.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </nav>
-              <div className="shrink-0 border-t border-border-subtle p-4">
-                <p className="truncate font-mono text-[11px] text-fg-muted">{user.email}</p>
-                <div className="mt-2.5 flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSidebarOpen(false);
-                      void signOut();
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-secondary hover:text-fg-primary"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span>{t.admin.signOut}</span>
-                  </button>
-                  <Link
-                    href="/"
-                    onClick={() => setSidebarOpen(false)}
-                    className="font-mono text-[10px] uppercase tracking-wider text-fg-muted hover:text-fg-primary"
-                  >
-                    Site ↗
-                  </Link>
-                </div>
-              </div>
+            <div className="h-full w-72 max-w-[85vw] border-r border-border-subtle bg-bg-primary shadow-xl">
+              <AdminSidebar
+                t={t}
+                pathname={pathname}
+                pendingHref={pendingHref}
+                onNavigate={(href) => {
+                  if (href !== pathname) setPendingHref(href);
+                }}
+                user={user}
+                onSignOut={signOut}
+                mobile
+                onCloseMobile={() => setSidebarOpen(false)}
+              />
             </div>
-            <div className="flex-1 bg-bg-inverse/40" onClick={() => setSidebarOpen(false)} />
+            <div
+              className="flex-1 bg-bg-inverse/40 backdrop-blur-[2px]"
+              onClick={() => setSidebarOpen(false)}
+            />
           </div>
         )}
 

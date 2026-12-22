@@ -67,7 +67,8 @@ export function buildApp(db: Database, config: Config, integrations: { telegram?
   const metrics = buildAnalytics(db, config, auth, settings);
   const crm = buildCrm(db, config, media, settings, metrics);
   const notifications = buildNotifications(db, config, integrations.telegram);
-  const github = buildGitHub(config.GITHUB_USERNAME);
+  let githubUsername = config.GITHUB_USERNAME;
+  let github = buildGitHub(githubUsername);
   let draining = false;
   app.disable('x-powered-by');
   if (config.trustedProxy) app.set('trust proxy', config.trustedProxy);
@@ -114,7 +115,17 @@ export function buildApp(db: Database, config: Config, integrations: { telegram?
   metrics.routes(pub, contract, limit(180, 60_000));
   notifications.routes(admin, contract);
   contract.add(pub, '', 'get', '/github', { summary: 'Read cached public GitHub activity' },
-    async (_req, res) => ok(res, await github((await settings.settings()).features.github)));
+    async (_req, res) => {
+      const { features } = await settings.settings();
+      if (!features.github) return ok(res, await github(false));
+
+      const username = config.GITHUB_USERNAME || (await settings.getProfile())?.githubUsername || undefined;
+      if (username !== githubUsername) {
+        githubUsername = username;
+        github = buildGitHub(username);
+      }
+      ok(res, await github());
+    });
   contract.add(pub, '', 'get', '/sitemap', { summary: 'List indexable public page URLs' }, async (_req, res) => {
     const [rows, overrides] = await Promise.all([
       db.select({ slug: projects.slug, updatedAt: projects.updatedAt }).from(projects).where(publishedProject).orderBy(asc(projects.slug)),

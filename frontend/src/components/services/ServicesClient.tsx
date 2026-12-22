@@ -87,59 +87,74 @@ export function ServicesClient() {
 
       <section className="section-padding border-b border-border-subtle">
         <div className="container-editorial space-y-6">
-          {services.map((service, idx) => (
-            <RevealSection key={service.id} variant="slide-up">
-              <article className="grid grid-cols-1 gap-8 rounded-md border border-border-subtle bg-surface-card p-7 transition-colors hover:border-border-strong lg:grid-cols-12 lg:p-10">
-                <div className="lg:col-span-5">
-                  <span className="font-mono text-xs text-fg-muted">
-                    {String(idx + 1).padStart(2, '0')} / SERVICE
-                  </span>
-                  <h2 className="mt-3 font-display text-2xl font-semibold text-fg-primary md:text-3xl">
-                    {localize(service.title)}
-                  </h2>
-                  <p className="mt-4 text-sm leading-relaxed text-fg-secondary md:text-base">
-                    {localize(service.description)}
-                  </p>
-                  <div className="mt-7">
-                    <Link
-                      href={`/contact?service=${service.id}`}
-                      className="inline-flex h-11 items-center gap-2 rounded-sm border border-bg-inverse bg-bg-inverse px-5 text-xs font-medium text-fg-inverse transition-opacity hover:opacity-85"
-                    >
-                      <span>{t.services.requestService}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+          {services.map((service, idx) => {
+            const hasDeliverables = service.deliverables.length > 0;
+            const hasProcess = service.processSteps.length > 0;
+            const hasDetails = hasDeliverables || hasProcess;
+            return (
+              <RevealSection key={service.id} variant="slide-up">
+                <article className="editorial-card grid grid-cols-1 gap-6 rounded-md border border-border-subtle bg-surface-card p-5 hover:border-border-strong sm:p-7 lg:grid-cols-12 lg:gap-8 lg:p-10">
+                  <div className={hasDetails ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                    <span className="font-mono text-xs text-fg-muted">
+                      {String(idx + 1).padStart(2, '0')} / SERVICE
+                    </span>
+                    <h2 className="mt-3 font-display text-2xl font-semibold text-fg-primary md:text-3xl">
+                      {localize(service.title)}
+                    </h2>
+                    <p className="mt-4 max-w-3xl text-sm leading-relaxed text-fg-secondary md:text-base">
+                      {localize(service.description)}
+                    </p>
+                    <div className="mt-6 sm:mt-7">
+                      <Link
+                        href={`/contact?service=${service.id}`}
+                        className="inline-flex h-11 items-center gap-2 rounded-sm border border-bg-inverse bg-bg-inverse px-5 text-xs font-medium text-fg-inverse transition-opacity hover:opacity-85"
+                      >
+                        <span>{t.services.requestService}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 gap-6 border-t border-border-subtle pt-6 sm:grid-cols-2 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-                  <div>
-                    <h3 className="mono-label mb-4">{t.services.deliverables}</h3>
-                    <ul className="space-y-3 text-sm text-fg-primary">
-                      {service.deliverables.map((d, i) => (
-                        <li key={i} className="flex items-start gap-2.5">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-fg-primary" />
-                          <span>{localize(d)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h3 className="mono-label mb-4">{t.services.process}</h3>
-                    <ol className="space-y-3 text-sm text-fg-secondary">
-                      {service.processSteps.map((step, i) => (
-                        <li key={i} className="flex items-start gap-2.5">
-                          <span className="font-mono text-xs text-fg-muted">
-                            {String(i + 1).padStart(2, '0')}
-                          </span>
-                          <span>{localize(step)}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                </div>
-              </article>
-            </RevealSection>
-          ))}
+                  {hasDetails && (
+                    <div
+                      className={`grid grid-cols-1 gap-6 border-t border-border-subtle pt-6 lg:col-span-7 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 ${
+                        hasDeliverables && hasProcess ? 'sm:grid-cols-2' : ''
+                      }`}
+                    >
+                      {hasDeliverables && (
+                        <div>
+                          <h3 className="mono-label mb-4">{t.services.deliverables}</h3>
+                          <ul className="space-y-3 text-sm text-fg-primary">
+                            {service.deliverables.map((d, i) => (
+                              <li key={i} className="flex items-start gap-2.5">
+                                <Check className="mt-0.5 h-4 w-4 shrink-0 text-fg-primary" />
+                                <span>{localize(d)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {hasProcess && (
+                        <div>
+                          <h3 className="mono-label mb-4">{t.services.process}</h3>
+                          <ol className="space-y-3 text-sm text-fg-secondary">
+                            {service.processSteps.map((step, i) => (
+                              <li key={i} className="flex items-start gap-2.5">
+                                <span className="font-mono text-xs text-fg-muted">
+                                  {String(i + 1).padStart(2, '0')}
+                                </span>
+                                <span>{localize(step)}</span>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              </RevealSection>
+            );
+          })}
 
           <p className="rounded-sm border border-border-default bg-bg-secondary px-5 py-4 text-xs leading-relaxed text-fg-secondary">
             {t.services.pricingNote}
@@ -156,7 +171,7 @@ export function ServicesClient() {
               <div
                 key={item.step}
                 data-reveal-item
-                className="rounded-md border border-border-subtle bg-bg-primary p-6"
+                className="editorial-card rounded-md border border-border-subtle bg-bg-primary p-6 hover:border-border-strong"
               >
                 <span className="font-mono text-xs text-fg-muted">{item.step}</span>
                 <h2 className="mt-3 font-display text-lg font-semibold text-fg-primary">

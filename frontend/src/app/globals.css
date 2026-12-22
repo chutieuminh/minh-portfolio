@@ -8,6 +8,7 @@
   html {
     background-color: var(--bg-primary);
     color: var(--fg-primary);
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -115,8 +116,47 @@
     color: var(--fg-muted);
   }
 
+  .page-enter {
+    animation: pageEnter 340ms var(--ease-editorial) backwards;
+  }
+
+  .editorial-card {
+    transition:
+      transform 320ms var(--ease-editorial),
+      border-color 240ms var(--ease-editorial),
+      box-shadow 320ms var(--ease-editorial),
+      background-color 240ms var(--ease-editorial);
+  }
+
+  .editorial-card:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.22);
+  }
+
+  [data-theme='dark'] .editorial-card:hover {
+    box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.65);
+  }
+
   .admin-page-enter {
     animation: adminPageEnter 120ms ease-out both;
+  }
+
+  .admin-sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-default) transparent;
+  }
+
+  .admin-sidebar-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .admin-sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .admin-sidebar-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--border-default);
+    border-radius: 9999px;
   }
 
   .modal-backdrop-enter {
@@ -125,6 +165,17 @@
 
   .modal-panel-enter {
     animation: modalPanelEnter 200ms var(--ease-editorial) both;
+  }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -173,8 +224,6 @@
 
 /* Print optimization for Online CV */
 @media print {
-  header,
-  footer,
   .no-print {
     display: none !important;
   }

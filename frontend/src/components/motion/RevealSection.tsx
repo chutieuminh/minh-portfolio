@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import {
+  ensureGsapPlugins,
   gsap,
   isCompactViewport,
   MOTION,
@@ -11,7 +12,7 @@ import { cn } from '@/lib/cn';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-export type RevealVariant = 'slide-up' | 'slide-left' | 'scale' | 'clip-reveal' | 'stagger';
+export type RevealVariant = 'slide-up' | 'slide-left' | 'scale' | 'clip-reveal' | 'stagger' | 'fade';
 
 interface RevealSectionProps {
   children: React.ReactNode;
@@ -34,8 +35,10 @@ export function RevealSection({
     const el = sectionRef.current;
     if (!el || prefersReducedMotion()) return;
 
+    ensureGsapPlugins();
+
     const compact = isCompactViewport();
-    const distance = compact ? 14 : 24;
+    const distance = compact ? 18 : 32;
     const targets: gsap.TweenTarget =
       variant === 'stagger'
         ? (() => {
@@ -45,68 +48,81 @@ export function RevealSection({
         : el;
 
     const fromVars: gsap.TweenVars =
-      variant === 'clip-reveal'
-        ? { y: compact ? 14 : 22, opacity: 0, scale: 0.985 }
-        : variant === 'scale'
-          ? { scale: 0.97, opacity: 0 }
-          : variant === 'slide-left'
-            ? { x: compact ? 14 : 28, opacity: 0 }
-            : { y: distance, opacity: 0 };
+      variant === 'fade'
+        ? { opacity: 0, willChange: 'opacity' }
+        : variant === 'clip-reveal'
+          ? { y: compact ? 18 : 28, opacity: 0, scale: 0.98, willChange: 'transform, opacity' }
+          : variant === 'scale'
+            ? { y: compact ? 12 : 18, scale: 0.96, opacity: 0, willChange: 'transform, opacity' }
+            : variant === 'slide-left'
+              ? { x: compact ? 16 : 32, opacity: 0, willChange: 'transform, opacity' }
+              : { y: distance, opacity: 0, willChange: 'transform, opacity' };
 
     const toVars: gsap.TweenVars =
-      variant === 'stagger'
+      variant === 'fade'
         ? {
-            y: 0,
             opacity: 1,
-            duration: 0.55,
-            stagger: compact ? 0.04 : 0.06,
+            duration: 0.65,
             delay,
             ease: MOTION.easeEditorial,
-            force3D: true,
-            clearProps: 'transform,opacity',
+            clearProps: 'opacity,willChange',
           }
-        : variant === 'clip-reveal'
+        : variant === 'stagger'
           ? {
               y: 0,
               opacity: 1,
-              scale: 1,
-              duration: 0.55,
+              duration: 0.72,
+              stagger: compact ? 0.05 : 0.075,
               delay,
-              ease: MOTION.easeExpo,
+              ease: MOTION.easeSmooth,
               force3D: true,
-              clearProps: 'transform,opacity',
+              clearProps: 'transform,opacity,willChange',
             }
-          : variant === 'scale'
+          : variant === 'clip-reveal'
             ? {
-                scale: 1,
+                y: 0,
                 opacity: 1,
-                duration: 0.55,
+                scale: 1,
+                duration: 0.78,
                 delay,
-                ease: MOTION.easeEditorial,
+                ease: MOTION.easeExpo,
                 force3D: true,
-                clearProps: 'transform,opacity',
+                clearProps: 'transform,opacity,willChange',
               }
-            : variant === 'slide-left'
+            : variant === 'scale'
               ? {
-                  x: 0,
-                  opacity: 1,
-                  duration: 0.55,
-                  delay,
-                  ease: MOTION.easeEditorial,
-                  force3D: true,
-                  clearProps: 'transform,opacity',
-                }
-              : {
                   y: 0,
+                  scale: 1,
                   opacity: 1,
-                  duration: 0.55,
+                  duration: 0.72,
                   delay,
-                  ease: MOTION.easeEditorial,
+                  ease: MOTION.easeSmooth,
                   force3D: true,
-                  clearProps: 'transform,opacity',
-                };
+                  clearProps: 'transform,opacity,willChange',
+                }
+              : variant === 'slide-left'
+                ? {
+                    x: 0,
+                    opacity: 1,
+                    duration: 0.72,
+                    delay,
+                    ease: MOTION.easeSmooth,
+                    force3D: true,
+                    clearProps: 'transform,opacity,willChange',
+                  }
+                : {
+                    y: 0,
+                    opacity: 1,
+                    duration: 0.72,
+                    delay,
+                    ease: MOTION.easeSmooth,
+                    force3D: true,
+                    clearProps: 'transform,opacity,willChange',
+                  };
 
     let revealed = false;
+    let rafId = 0;
+
     const ctx = gsap.context(() => {
       gsap.set(targets, fromVars);
     }, sectionRef);
@@ -114,21 +130,29 @@ export function RevealSection({
     const play = () => {
       if (revealed) return;
       revealed = true;
-      ctx.add(() => {
-        gsap.to(targets, toVars);
+      rafId = window.requestAnimationFrame(() => {
+        ctx.add(() => {
+          gsap.to(targets, toVars);
+        });
       });
     };
 
-    // If already in or above the viewport on mount, reveal right away
+    // If already visible in viewport on mount, play smoothly on next frame
     const rect = el.getBoundingClientRect();
-    if (rect.top <= window.innerHeight * 0.94) {
+    if (rect.top <= window.innerHeight * 0.92) {
       play();
-      return () => ctx.revert();
+      return () => {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        ctx.revert();
+      };
     }
 
     if (typeof IntersectionObserver === 'undefined') {
       play();
-      return () => ctx.revert();
+      return () => {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        ctx.revert();
+      };
     }
 
     const observer = new IntersectionObserver(
@@ -141,12 +165,13 @@ export function RevealSection({
           }
         }
       },
-      { rootMargin: '0px 0px -6% 0px', threshold: 0.01 },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.04 },
     );
 
     observer.observe(el);
 
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       observer.disconnect();
       ctx.revert();
     };

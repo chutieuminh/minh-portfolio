@@ -6,6 +6,7 @@ import { apiClient, peekViewCache, setViewCache } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import type { CertificationItem } from '@/types/domain';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminCardHeader, AdminEmptyState, AdminNotice, type AdminNoticeState } from '@/components/admin/AdminUi';
 import { Button, Card, Input, LoadingSkeleton } from '@/components/ui/Primitives';
 
 export default function AdminCertificationsPage() {
@@ -15,14 +16,14 @@ export default function AdminCertificationsPage() {
   const [baseline, setBaseline] = useState<typeof items>(() => cached ?? []);
   const [loading, setLoading] = useState(() => !cached);
   const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AdminNoticeState | null>(null);
 
   useEffect(() => {
     void apiClient.getAdminCertifications().then(rows => {
       setViewCache('admin:certifications', rows);
       setItems(rows);
       setBaseline(rows);
-    }).catch(error => setSavedMsg(error.message)).finally(() => setLoading(false));
+    }).catch(error => setNotice({ variant: 'error', message: error.message })).finally(() => setLoading(false));
   }, []);
 
   const addItem = () => {
@@ -43,14 +44,17 @@ export default function AdminCertificationsPage() {
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
-    setSavedMsg(null);
+    setNotice(null);
     try {
       const rows = await apiClient.saveCertifications(items, baseline);
       setItems(rows);
       setBaseline(rows);
-      setSavedMsg('Certifications saved.');
+      setNotice({ variant: 'info', message: 'Certifications saved.' });
     } catch (error) {
-      setSavedMsg(error instanceof Error ? error.message : t.common.errorFallback);
+      setNotice({
+        variant: 'error',
+        message: error instanceof Error ? error.message : t.common.errorFallback,
+      });
     } finally {
       setSaving(false);
     }
@@ -76,26 +80,24 @@ export default function AdminCertificationsPage() {
       {loading ? (
         <LoadingSkeleton rows={2} />
       ) : (
-        <div className="space-y-4">
-          {savedMsg && <p className="font-mono text-xs text-fg-secondary">{savedMsg}</p>}
-          {items.length === 0 && (
-            <Card>
-              <p className="text-xs text-fg-muted">{t.common.emptyState}</p>
-            </Card>
-          )}
+        <div className="max-w-5xl space-y-5">
+          {notice && <AdminNotice message={notice.message} variant={notice.variant} />}
+          {items.length === 0 && <AdminEmptyState message={t.common.emptyState} />}
           {items.map((item, idx) => (
             <Card key={item.id} className="space-y-4">
-              <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                <span className="mono-label">Entry #{idx + 1}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Remove certification #${idx + 1}`}
-                  onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+              <AdminCardHeader
+                eyebrow={`Entry #${idx + 1}`}
+                actions={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Remove certification #${idx + 1}`}
+                    onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                }
+              />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-medium">Certification Name *</label>

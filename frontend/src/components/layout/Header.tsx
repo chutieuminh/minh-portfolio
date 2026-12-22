@@ -132,7 +132,7 @@ export function Header({ settings }: { settings?: PublicSettings | null }) {
         overDarkHero
           ? 'border-b border-transparent bg-gradient-to-b from-black/55 to-transparent text-white'
           : scrolled
-            ? 'border-b border-border-subtle bg-bg-primary shadow-xs'
+            ? 'border-b border-border-subtle bg-bg-primary shadow-sm'
             : 'border-b border-transparent bg-bg-primary',
       )}
     >
@@ -166,7 +166,7 @@ export function Header({ settings }: { settings?: PublicSettings | null }) {
             </span>}
 
           <div className="flex min-w-0 flex-col gap-[3px]">
-            <span className="break-words font-display text-[15px] font-semibold leading-[1.25] tracking-[0.025em] [word-spacing:0.18em] sm:text-[17px]">
+            <span className="truncate font-display text-[15px] font-semibold leading-[1.25] tracking-[0.025em] [word-spacing:0.18em] sm:text-[17px]">
               {settings?.siteName ?? "Trần Ngọc Minh"}
             </span>
             <span

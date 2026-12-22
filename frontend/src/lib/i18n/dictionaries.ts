@@ -80,7 +80,6 @@ export interface Dictionary {
     githubEyebrow: string;
     githubHeading: string;
     githubFallbackTitle: string;
-    githubFallbackBody: string;
     githubRepos: string;
     githubFollowers: string;
     githubRecentCommits: string;
@@ -220,6 +219,16 @@ export interface Dictionary {
     brandSubtitle: string;
     signOut: string;
     backToSite: string;
+    roleAdmin: string;
+    collapseSidebar: string;
+    expandSidebar: string;
+    navGroups: {
+      overview: string;
+      crm: string;
+      portfolio: string;
+      profile: string;
+      system: string;
+    };
     nav: {
       dashboard: string;
       profile: string;
@@ -337,9 +346,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         'End-to-end delivery covering UI design, full-stack development, VPS/Docker deployment, and ongoing maintenance.',
       githubEyebrow: 'Open Source & Code Activity',
       githubHeading: 'GitHub Activity',
-      githubFallbackTitle: 'GitHub integration awaiting live backend sync',
-      githubFallbackBody:
-        'Public repository metrics are fetched server-side with caching and graceful fallback. No synthetic activity numbers are shown.',
+      githubFallbackTitle: 'GitHub activity is currently unavailable.',
       githubRepos: 'Public Repositories',
       githubFollowers: 'Followers',
       githubRecentCommits: 'Recent Commits',
@@ -512,12 +519,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       previewTitle: 'Structured CV Overview',
     },
     footer: {
-      navigation: 'Navigation',
-      connect: 'Connect',
+      navigation: 'LINKS',
+      connect: 'CONTACT',
       legal: 'Privacy & Governance',
       privacySummary:
-        'Client briefs and uploaded files are stored privately for consultation only. No third-party ad trackers.',
-      rights: 'All rights reserved.',
+        'Private by default. No third-party trackers.',
+      rights: '',
       backToTop: 'Back to top',
     },
     crmStatus: {
@@ -529,10 +536,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
       cancelled: 'Cancelled',
     },
     admin: {
-      brandTitle: 'TNM Console',
+      brandTitle: 'Portfolio Console',
       brandSubtitle: 'Portfolio & CRM Admin',
       signOut: 'Sign Out',
       backToSite: 'Public Site',
+      roleAdmin: 'Administrator',
+      collapseSidebar: 'Collapse sidebar',
+      expandSidebar: 'Expand sidebar',
+      navGroups: {
+        overview: 'Overview',
+        crm: 'CRM & Leads',
+        portfolio: 'Portfolio',
+        profile: 'Profile & CV',
+        system: 'System',
+      },
       nav: {
         dashboard: 'Dashboard',
         profile: 'Profile',
@@ -649,9 +666,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         'Đồng hành trọn vòng đời sản phẩm: thiết kế giao diện, lập trình Full-stack, triển khai VPS/Docker và bảo trì.',
       githubEyebrow: 'Hoạt động mã nguồn',
       githubHeading: 'Hoạt động GitHub',
-      githubFallbackTitle: 'Tích hợp GitHub đang chờ đồng bộ từ Backend',
-      githubFallbackBody:
-        'Số liệu repository công khai được lấy từ máy chủ có bộ nhớ đệm và cơ chế dự phòng an toàn. Không hiển thị số liệu giả lập.',
+      githubFallbackTitle: 'Hoạt động GitHub tạm thời chưa hiển thị.',
       githubRepos: 'Repository công khai',
       githubFollowers: 'Người theo dõi',
       githubRecentCommits: 'Commit gần đây',
@@ -828,8 +843,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       connect: 'Kết nối',
       legal: 'Quyền riêng tư',
       privacySummary:
-        'Yêu cầu dự án và tệp đính kèm của khách hàng được lưu trữ riêng tư, chỉ phục vụ trao đổi công việc.',
-      rights: 'Bảo lưu mọi quyền.',
+        'Mặc định bảo mật. Không mã theo dõi bên thứ ba.',
+      rights: '',
       backToTop: 'Lên đầu trang',
     },
     crmStatus: {
@@ -841,10 +856,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
       cancelled: 'Hủy',
     },
     admin: {
-      brandTitle: 'TNM Console',
+      brandTitle: 'Portfolio Console',
       brandSubtitle: 'Quản trị Portfolio & CRM',
       signOut: 'Đăng xuất',
       backToSite: 'Trang công khai',
+      roleAdmin: 'Quản trị viên',
+      collapseSidebar: 'Thu gọn thanh bên',
+      expandSidebar: 'Mở rộng thanh bên',
+      navGroups: {
+        overview: 'Tổng quan',
+        crm: 'CRM & Khách hàng',
+        portfolio: 'Nội dung Portfolio',
+        profile: 'Hồ sơ & CV',
+        system: 'Hệ thống',
+      },
       nav: {
         dashboard: 'Tổng quan',
         profile: 'Hồ sơ cá nhân',
