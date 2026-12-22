@@ -46,8 +46,9 @@ export default function AdminInquiriesPage() {
     try {
       const rows = setViewCache('admin:inquiries', await apiClient.getInquiries());
       const linked = new URLSearchParams(window.location.search).get('id');
+      const linkedRow = linked ? rows.find((row) => row.id === linked) : undefined;
       setInquiries(rows);
-      setSelectedId(prev => prev ?? rows.find(row => row.id === linked)?.id ?? rows[0]?.id ?? null);
+      setSelectedId((prev) => linkedRow?.id ?? prev ?? rows[0]?.id ?? null);
     } catch (err) {
       if (!hasCache) setError(err instanceof Error ? err.message : t.common.errorFallback);
     } finally {

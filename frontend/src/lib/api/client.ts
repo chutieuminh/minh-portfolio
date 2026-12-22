@@ -24,8 +24,8 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   }
   return url.toString();
 }
-const GET_CACHE_TTL_MS = 30_000;
-const VIEW_CACHE_TTL_MS = 60_000;
+const GET_CACHE_TTL_MS = 120_000;
+const VIEW_CACHE_TTL_MS = 180_000;
 const getResponseCache = new Map<string, { expiresAt: number; payload: unknown }>();
 const inflightGetRequests = new Map<string, Promise<unknown>>();
 const viewCache = new Map<string, { expiresAt: number; value: unknown }>();
@@ -45,10 +45,21 @@ export function setViewCache<T>(key: string, value: T): T {
   return value;
 }
 
+let cacheEpoch = 0;
+
 export function clearApiCache(): void {
+  cacheEpoch += 1;
   getResponseCache.clear();
   inflightGetRequests.clear();
   viewCache.clear();
+}
+
+function formatApiErrorMessage(status: number, error?: { message?: string; details?: Array<{ field?: string; message: string }> }): string {
+  const details = error?.details;
+  if (details?.length) {
+    return details.map(({ field, message }) => (field ? field + ' — ' + message : message)).join(' · ');
+  }
+  return mapHttpStatusMessage(status, error?.message);
 }
 
 type ApiSuccess<T> = Extract<ApiResponse<T>, { success: true }>;
@@ -74,6 +85,8 @@ async function fetchEnvelope<T>(path: string, options: RequestOptions = {}): Pro
     }
   }
 
+  const requestEpoch = cacheEpoch;
+
   const execute = async (): Promise<ApiSuccess<T> | undefined> => {
     const sendingForm = body instanceof FormData;
     const requestHeaders = new Headers(headers);
@@ -89,12 +102,10 @@ async function fetchEnvelope<T>(path: string, options: RequestOptions = {}): Pro
     if (!response.ok || !payload?.success) {
       const error = payload && !payload.success ? payload.error : undefined;
       const details = error?.details;
-      const message = details?.length
-        ? details.map(({ field, message }) => field ? field + ' — ' + message : message).join(' · ')
-        : mapHttpStatusMessage(response.status, error?.message);
+      const message = formatApiErrorMessage(response.status, error);
       throw new ApiClientError(message, response.status, error?.code ?? 'HTTP_' + response.status, details);
     }
-    if (canCache) {
+    if (canCache && requestEpoch === cacheEpoch) {
       getResponseCache.set(url, { expiresAt: Date.now() + GET_CACHE_TTL_MS, payload });
     }
     return payload;
@@ -179,7 +190,7 @@ function uploadInquiryWithProgress(
       if (xhr.status >= 200 && xhr.status < 300 && parsed?.success) resolve(parsed.data);
       else {
         const error = parsed && !parsed.success ? parsed.error : undefined;
-        reject(new ApiClientError(mapHttpStatusMessage(xhr.status, error?.message),
+        reject(new ApiClientError(formatApiErrorMessage(xhr.status, error),
           xhr.status || 500, error?.code ?? 'HTTP_' + xhr.status, error?.details));
       }
     };

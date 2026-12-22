@@ -35,10 +35,21 @@ export function buildGitHub(username?: string, request = fetch) {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'portfolio-backend', 'X-GitHub-Api-Version': '2022-11-28' },
     });
     if (!response.ok) {
-      const delay = Number(response.headers.get('retry-after') ?? 0) * 1000;
-      const reset = Number(response.headers.get('x-ratelimit-reset') ?? 0) * 1000;
+      const retryHeader = response.headers.get('retry-after');
+      let retryAfterUntil = 0;
+      if (retryHeader) {
+        const seconds = Number(retryHeader);
+        if (Number.isFinite(seconds)) {
+          retryAfterUntil = Date.now() + seconds * 1000;
+        } else {
+          const parsedDate = Date.parse(retryHeader);
+          if (Number.isFinite(parsedDate)) retryAfterUntil = parsedDate;
+        }
+      }
+      const resetSeconds = Number(response.headers.get('x-ratelimit-reset') ?? 0);
+      const reset = Number.isFinite(resetSeconds) ? resetSeconds * 1000 : 0;
       throw new GitHubUnavailable(response.status === 403 || response.status === 429
-        ? Math.max(Date.now() + 60_000, Date.now() + delay, reset) : Date.now() + 60_000);
+        ? Math.max(Date.now() + 60_000, retryAfterUntil, reset) : Date.now() + 60_000);
     }
     return schema.parse(await response.json());
   }

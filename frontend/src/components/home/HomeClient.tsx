@@ -45,6 +45,19 @@ interface HomeDataState {
   github: GitHubActivityData;
 }
 
+const EMPTY_GITHUB: GitHubActivityData = {
+  username: null,
+  profileUrl: null,
+  available: false,
+  fallbackReason: 'GitHub API unavailable.',
+  publicRepos: null,
+  followers: null,
+  recentCommitsCount: null,
+  lastUpdatedAt: null,
+  topLanguages: [],
+  recentRepos: [],
+};
+
 export function HomeClient() {
   const { locale, t, localize } = useI18n();
   const cacheKey = `public:home:${locale}`;
@@ -74,37 +87,42 @@ export function HomeClient() {
     }
     setError(null);
     try {
-      const [profile, skillGroups, projects, expBundle, services, github] = await Promise.all([
+      const [profile, skillGroups, projects, expBundle, services] = await Promise.all([
         apiClient.getProfile(locale),
         apiClient.getSkillGroups(locale),
         apiClient.getProjects({ locale }),
         apiClient.getExperiences(locale),
         apiClient.getServices(locale),
-        apiClient.getGitHubActivity().catch<GitHubActivityData>(() => ({
-          username: null,
-          profileUrl: null,
-          available: false,
-          fallbackReason: 'GitHub API unavailable.',
-          publicRepos: null,
-          followers: null,
-          recentCommitsCount: null,
-          lastUpdatedAt: null,
-          topLanguages: [],
-          recentRepos: [],
-        })),
       ]);
       if (reqId !== requestIdRef.current) return;
       hasLoadedRef.current = true;
+      const cachedGithub = peekViewCache<GitHubActivityData>('public:github') ?? hit?.github ?? EMPTY_GITHUB;
       const next: HomeDataState = {
         profile,
         skillGroups,
         projects,
         experiences: expBundle.experiences,
         services,
-        github,
+        github: cachedGithub,
       };
       setViewCache(cacheKey, next);
       setData(next);
+      setLoading(false);
+
+      // Load GitHub activity asynchronously so it never blocks the hero or main page render
+      void apiClient
+        .getGitHubActivity()
+        .then((github) => {
+          setViewCache('public:github', github);
+          if (reqId !== requestIdRef.current) return;
+          setData((prev) => {
+            if (!prev) return prev;
+            const updated = { ...prev, github };
+            setViewCache(cacheKey, updated);
+            return updated;
+          });
+        })
+        .catch(() => {});
     } catch (err) {
       if (reqId !== requestIdRef.current) return;
       if (!hasLoadedRef.current) {
@@ -315,6 +333,8 @@ export function HomeClient() {
           <img
             src="/images/hero-portrait-cutout.png?v=2"
             alt={profile.fullName}
+            loading="eager"
+            fetchPriority="high"
             className="block h-[96%] max-h-full w-auto max-w-none object-contain object-bottom brightness-[1.11] contrast-[1.03] sm:h-auto sm:max-w-full"
           />
           <div

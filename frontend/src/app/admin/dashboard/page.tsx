@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Bar,
@@ -42,8 +42,10 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
 
   const loadDashboard = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     if (range === 'custom' && (!from || !to)) {
       setLoading(false);
       setError('Choose both dates to load a custom range.');
@@ -60,14 +62,18 @@ export default function AdminDashboardPage() {
     try {
       const res = await apiClient.getDashboard({ range, interval,
         from: range === 'custom' ? from : undefined, to: range === 'custom' ? to : undefined });
+      if (reqId !== requestIdRef.current) return;
       setViewCache(cacheKey, res);
       setData(res);
     } catch (err) {
+      if (reqId !== requestIdRef.current) return;
       if (!cached) {
         setError(err instanceof Error ? err.message : t.common.errorFallback);
       }
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [cacheKey, range, from, to, interval, t.common.errorFallback]);
 

@@ -10,6 +10,7 @@ import type {
   EducationItem,
   ExperienceItem,
   Locale,
+  LocalizedText,
   Profile,
   Project,
   SkillGroup,
@@ -29,8 +30,12 @@ interface ResumeData {
 }
 
 export function ResumeClient() {
-  const { locale, t, localize } = useI18n();
+  const { locale, t } = useI18n();
   const [cvLocale, setCvLocale] = useState<Locale>(locale);
+  const localizeCv = (val: LocalizedText | null | undefined) => {
+    if (!val) return '';
+    return val[cvLocale]?.trim() || val.en?.trim() || val.vi?.trim() || '';
+  };
   const cacheKey = `public:resume:${cvLocale}`;
   const cached = peekViewCache<ResumeData>(cacheKey);
   const [data, setData] = useState<ResumeData | null>(() => cached ?? null);
@@ -213,17 +218,17 @@ export function ResumeClient() {
           <h2 className="font-display text-2xl font-semibold text-fg-primary sm:text-3xl">
             {profile.fullName}
           </h2>
-          <p className="mt-1 text-base text-fg-secondary">{localize(profile.title)}</p>
+          <p className="mt-1 text-base text-fg-secondary">{localizeCv(profile.title)}</p>
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs text-fg-muted">
-            {localize(profile.location).trim() && <span>{localize(profile.location)}</span>}
+            {localizeCv(profile.location) && <span>{localizeCv(profile.location)}</span>}
             {profile.email && <span className="break-all">{profile.email}</span>}
             {profile.websiteDomain && profile.websiteDomain !== 'localhost' && (
               <span>{profile.websiteDomain}</span>
             )}
           </div>
-          {localize(profile.shortBio).trim() && (
+          {localizeCv(profile.shortBio) && (
             <p className="mt-4 text-sm leading-relaxed text-fg-secondary">
-              {localize(profile.shortBio)}
+              {localizeCv(profile.shortBio)}
             </p>
           )}
         </div>
@@ -238,7 +243,7 @@ export function ResumeClient() {
                 .map((group) => (
                   <div key={group.id}>
                     <p className="text-xs font-semibold uppercase tracking-wider text-fg-primary">
-                      {localize(group.name)}
+                      {localizeCv(group.name)}
                     </p>
                     <p className="mt-1 text-sm text-fg-secondary">
                       {group.skills
@@ -260,12 +265,12 @@ export function ResumeClient() {
               {experiences.map((exp) => (
                 <div key={exp.id}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="font-semibold text-fg-primary">{localize(exp.role)}</p>
+                    <p className="font-semibold text-fg-primary">{localizeCv(exp.role)}</p>
                     <span className="font-mono text-xs text-fg-muted">{exp.period}</span>
                   </div>
                   <p className="text-sm text-fg-secondary">{exp.organization}</p>
-                  {localize(exp.summary).trim() && (
-                    <p className="mt-1.5 text-sm text-fg-secondary">{localize(exp.summary)}</p>
+                  {localizeCv(exp.summary) && (
+                    <p className="mt-1.5 text-sm text-fg-secondary">{localizeCv(exp.summary)}</p>
                   )}
                 </div>
               ))}
@@ -281,12 +286,12 @@ export function ResumeClient() {
               {projects.map((p) => (
                 <div key={p.id}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="font-semibold text-fg-primary">{localize(p.title)}</p>
+                    <p className="font-semibold text-fg-primary">{localizeCv(p.title)}</p>
                     {p.techStack.length > 0 && (
                       <span className="font-mono text-xs text-fg-muted">{p.techStack.join(' · ')}</span>
                     )}
                   </div>
-                  <p className="mt-1 text-sm text-fg-secondary">{localize(p.summary)}</p>
+                  <p className="mt-1 text-sm text-fg-secondary">{localizeCv(p.summary)}</p>
                 </div>
               ))}
             </div>
@@ -308,7 +313,7 @@ export function ResumeClient() {
                   <div key={edu.id} className="mb-3">
                     <p className="text-sm font-semibold text-fg-primary">{edu.institution}</p>
                     <p className="text-xs text-fg-secondary">
-                      {localize(edu.degree)} · {edu.period}
+                      {localizeCv(edu.degree)} · {edu.period}
                     </p>
                   </div>
                 ))}

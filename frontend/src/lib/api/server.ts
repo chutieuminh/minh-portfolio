@@ -9,7 +9,7 @@ export async function publicApi(path: string, redirect: RequestRedirect = 'follo
   if (USE_MOCK_API || !base) return null;
   try {
     return await fetch(base.replace(/\/+$/, '') + path, {
-      ...(path === '/settings' ? { cache: 'no-store' } : { next: { revalidate: 60 } }),
+      next: { revalidate: 60 },
       signal: AbortSignal.timeout(1500),
       redirect,
     });
@@ -30,6 +30,14 @@ export async function pageMetadata(route: string, fallback: Metadata, locale: Lo
   const canonical = entry?.canonicalUrl ?? url;
   const languages = { en: route, vi: route + '?lang=vi', 'x-default': route };
   if (!entry) return { ...fallback, alternates: { canonical, languages } };
+  let ogImageUrl: URL | undefined;
+  if (entry.ogImage) {
+    try {
+      ogImageUrl = new URL(entry.ogImage, SITE_URL);
+    } catch {
+      ogImageUrl = undefined;
+    }
+  }
   return {
     title: entry.metaTitle,
     description: entry.metaDescription,
@@ -37,7 +45,7 @@ export async function pageMetadata(route: string, fallback: Metadata, locale: Lo
     robots: { index: !entry.noIndex, follow: true },
     openGraph: {
       title: entry.metaTitle, description: entry.metaDescription,
-      images: entry.ogImage ? [new URL(entry.ogImage, SITE_URL)] : undefined,
+      images: ogImageUrl ? [ogImageUrl] : undefined,
       url: canonical, locale: locale === 'vi' ? 'vi_VN' : 'en_US',
     },
   };

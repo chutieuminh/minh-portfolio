@@ -109,11 +109,11 @@ export function ContactClient({
   }, [locale]);
 
   useEffect(() => {
-    if (initialServiceId) {
+    if (initialServiceId && services.some((s) => s.id === initialServiceId)) {
       setValue('serviceId', initialServiceId);
       setInquiryType('project_brief');
     }
-  }, [initialServiceId, setValue]);
+  }, [initialServiceId, services, setValue]);
 
   const handleFileSelection = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFileError(null);
@@ -167,9 +167,10 @@ export function ContactClient({
         setSubmitError(locale === 'vi' ? 'Vui lòng chọn một dịch vụ.' : 'Please select a service.');
         return;
       }
+      const activeFiles = inquiryType === 'project_brief' ? files : [];
       const body = JSON.stringify([inquiryType, values]);
-      if (submission.current?.body !== body || submission.current?.files !== files) {
-        submission.current = { body, files, key: crypto.randomUUID() };
+      if (submission.current?.body !== body || submission.current?.files !== activeFiles) {
+        submission.current = { body, files: activeFiles, key: crypto.randomUUID() };
       }
       const result = await apiClient.createInquiry(
         {
@@ -186,7 +187,7 @@ export function ContactClient({
           expectedDeadline: inquiryType === "project_brief" ? values.expectedDeadline || undefined : undefined,
           privacyAccepted: values.privacyAccepted,
           honeypot: values.honeypot,
-          files,
+          files: activeFiles,
         },
         (percent) => setUploadProgress(percent),
         submission.current.key,

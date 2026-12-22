@@ -85,6 +85,7 @@ export function buildAnalytics(db: Database, config: Config, auth: Auth, setting
     if (!sessionId) {
       if (input.eventType !== 'page_view') return;
       sessionId = randomUUID();
+      const bucket = Math.floor(Date.now() / 10_000);
       const ua = req.get('user-agent') ?? '';
       const device = /ipad|tablet/i.test(ua) ? 'tablet' : /mobile|android|iphone/i.test(ua) ? 'mobile'
         : /windows|macintosh|linux/i.test(ua) ? 'desktop' : 'unknown';
@@ -93,6 +94,7 @@ export function buildAnalytics(db: Database, config: Config, auth: Auth, setting
         await tx.insert(trafficSessions).values({ id: sessionId!, source: sourceFor(input), device, lastSeenAt: timestamp });
         await tx.insert(analytics).values({
           id: randomUUID(), eventType: input.eventType, sessionId, route: input.route, locale: input.locale,
+          dedupeKey: sha256([sessionId, input.eventType, input.route, entityId, bucket].join(':')),
         });
       });
     } else {

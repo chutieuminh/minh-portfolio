@@ -115,9 +115,14 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   }, [isLoginRoute, user, router]);
 
   const signOut = useCallback(async () => {
-    await apiClient.adminLogout();
-    setUser(null);
-    router.replace('/admin/login');
+    try {
+      await apiClient.adminLogout();
+    } catch {
+      // Clear local session state even if server logout fails or session already expired
+    } finally {
+      setUser(null);
+      router.replace('/admin/login');
+    }
   }, [router]);
 
   const contextValue = useMemo<AdminLayoutContextValue>(

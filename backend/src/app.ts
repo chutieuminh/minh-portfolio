@@ -131,7 +131,12 @@ export function buildApp(db: Database, config: Config, integrations: { telegram?
       db.select({ slug: projects.slug, updatedAt: projects.updatedAt }).from(projects).where(publishedProject).orderBy(asc(projects.slug)),
       db.select({ route: seo.route, locale: seo.locale }).from(seo).where(sql`JSON_EXTRACT(${seo.payload}, '$.noIndex') = true`),
     ]);
-    const blocked = new Set(overrides.map(row => row.locale + ':' + row.route));
+    const blocked = new Set(
+      overrides.map(row => {
+        const normalizedRoute = row.route.replace(/^\/(en|vi)(?=\/|$)/, '') || '/';
+        return row.locale + ':' + normalizedRoute;
+      }),
+    );
     const entries = [
       ...['/', '/about', '/projects', '/experience', '/services', '/contact', '/resume'].map(path => ({ path, lastModified: null })),
       ...rows.map(row => ({ path: '/projects/' + row.slug, lastModified: iso(row.updatedAt) })),

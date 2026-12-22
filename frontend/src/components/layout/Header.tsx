@@ -6,6 +6,7 @@ import Image from 'next/image';
 import type { PublicSettings } from '@/types/domain';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, FileDown, Menu, Moon, Sun, X } from 'lucide-react';
+import { apiClient } from '@/lib/api/client';
 import { useI18n } from '@/lib/i18n/context';
 import { useTheme } from '@/lib/theme/context';
 import { gsap, MOTION, prefersReducedMotion } from '@/lib/motion/gsap';
@@ -38,6 +39,29 @@ export function Header({ settings }: { settings?: PublicSettings | null }) {
       { href: '/contact', label: t.nav.contact },
     ],
     [t.nav.home, t.nav.about, t.nav.projects, t.nav.experience, t.nav.services, t.nav.contact],
+  );
+
+  const warmRouteData = useCallback(
+    (href: string) => {
+      if (href === '/') {
+        void apiClient.getProfile(locale).catch(() => {});
+        void apiClient.getProjects({ locale }).catch(() => {});
+      } else if (href === '/about') {
+        void apiClient.getProfile(locale).catch(() => {});
+        void apiClient.getSkillGroups(locale).catch(() => {});
+        void apiClient.getExperiences(locale).catch(() => {});
+      } else if (href === '/projects') {
+        void apiClient.getProjects({ locale }).catch(() => {});
+      } else if (href === '/experience') {
+        void apiClient.getExperiences(locale).catch(() => {});
+      } else if (href === '/services') {
+        void apiClient.getServices(locale).catch(() => {});
+      } else if (href === '/resume') {
+        void apiClient.getProfile(locale).catch(() => {});
+        void apiClient.getCv(locale).catch(() => {});
+      }
+    },
+    [locale],
   );
 
   const activePath = pendingHref ?? pathname;
@@ -195,6 +219,7 @@ export function Header({ settings }: { settings?: PublicSettings | null }) {
                 ref={(node) => {
                   linkRefs.current[item.href] = node;
                 }}
+                onMouseEnter={() => warmRouteData(item.href)}
                 onClick={() => {
                   if (item.href !== pathname) setPendingHref(item.href);
                 }}
@@ -274,6 +299,7 @@ export function Header({ settings }: { settings?: PublicSettings | null }) {
           {/* Download CV CTA */}
           <Link
             href="/resume"
+            onMouseEnter={() => warmRouteData('/resume')}
             className={cn(
               'hidden h-9 items-center gap-1.5 rounded-sm border px-3.5 text-xs font-medium transition-opacity hover:opacity-85 sm:inline-flex',
               overDarkHero

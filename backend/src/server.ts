@@ -27,9 +27,15 @@ try {
     logger.info({ signal }, 'server_draining');
     const deadline = setTimeout(() => process.exit(1), 20000);
     deadline.unref();
-    await Promise.all([stopJobs(), new Promise<void>(resolve => server.close(() => resolve()))]);
-    await pool.end();
-    clearTimeout(deadline);
+    try {
+      await Promise.all([stopJobs(), new Promise<void>(resolve => server.close(() => resolve()))]);
+      await pool.end();
+    } catch (error) {
+      logger.error({ name: error instanceof Error ? error.name : undefined }, 'shutdown_failed');
+      process.exitCode = 1;
+    } finally {
+      clearTimeout(deadline);
+    }
   }
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void shutdown(signal));
 } catch (error) {
