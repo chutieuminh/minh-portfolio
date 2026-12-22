@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Upload } from 'lucide-react';
 import { apiClient, peekViewCache, setViewCache } from '@/lib/api/client';
 import { USE_MOCK_API } from '@/lib/api/config';
@@ -11,7 +12,8 @@ import { AdminCardHeader, AdminNotice, type AdminNoticeState } from '@/component
 import { Badge, Button, Card, Input, LoadingSkeleton, Select } from '@/components/ui/Primitives';
 
 export default function AdminResumePage() {
-  const { t } = useI18n();
+  const { t, locale: uiLocale } = useI18n();
+  const vi = uiLocale === 'vi';
   const cached = peekViewCache<CvVersion[]>('admin:cv');
   const [versions, setVersions] = useState<CvVersion[]>(() => cached ?? []);
   const [loading, setLoading] = useState(() => !cached);
@@ -40,7 +42,7 @@ export default function AdminResumePage() {
       if (fileInputRef.current) fileInputRef.current.value = '';
       setNotice({
         variant: 'info',
-        message: `Published ${versionTag} (${locale.toUpperCase()}) as current CV.`,
+        message: `Published ${versionTag} (${locale.toUpperCase()}) as the current uploaded PDF.`,
       });
     } catch (error) {
       setNotice({
@@ -54,14 +56,19 @@ export default function AdminResumePage() {
   return (
     <AdminShell
       title={t.admin.nav.resume}
-      subtitle="Bilingual PDF versioning · At most one active CV per locale (BR06 & BR07)"
+      subtitle={vi ? 'CV chính tự cập nhật theo nội dung portfolio.' : 'Your main CV updates with your portfolio content.'}
+      actions={
+        <Link href="/resume" className="editorial-link text-sm font-medium">
+          {vi ? 'Xem CV chính' : 'View main CV'}
+        </Link>
+      }
     >
       {loading ? (
         <LoadingSkeleton rows={3} />
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
           <Card className="space-y-4 lg:col-span-5">
-            <AdminCardHeader title="Publish New CV Version" />
+            <AdminCardHeader title={vi ? 'Tải lên bản PDF bổ sung' : 'Upload an additional PDF version'} />
             <form onSubmit={handlePublish} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-medium">Language</label>

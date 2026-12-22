@@ -70,6 +70,13 @@ export function buildCv(db: Database, files: MediaStore, metrics: Analytics) {
         const row = await current(lang);
         await files.serve(res, row.asset, false, await metrics.recordDownload(req, row.cv.id, lang));
       });
+    contract.add(pub, '', 'post', '/cv/:locale/generated-download', { summary: 'Record a generated online CV download', status: 204 },
+      async (req, res) => {
+        const lang = parse(locale, req.params.locale);
+        const record = await metrics.recordDownload(req, null, lang);
+        await record?.();
+        res.status(204).end();
+      });
     contract.add(admin, '/admin', 'get', '/cv', { summary: 'List CV versions and recorded downloads', query, paginated: true },
       async (req, res) => {
         const q = parse(query, req.query);

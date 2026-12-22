@@ -198,12 +198,9 @@ export interface Dictionary {
     subheading: string;
     selectLanguage: string;
     downloadPdf: string;
+    downloadingPdf: string;
+    downloadFailed: string;
     printCv: string;
-    versionLabel: string;
-    publishedLabel: string;
-    noPdfTitle: string;
-    noPdfBody: string;
-    previewTitle: string;
   };
   footer: {
     navigation: string;
@@ -507,16 +504,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       eyebrow: 'Curriculum Vitae',
       heading: 'Online CV — Trần Ngọc Minh',
       subheading:
-        'Switch between English and Vietnamese versions, inspect structured credentials, or download the published PDF.',
+        'View my CV in English or Vietnamese and download the latest version as a PDF.',
       selectLanguage: 'CV Language',
       downloadPdf: 'Download PDF',
+      downloadingPdf: 'Preparing PDF...',
+      downloadFailed: 'Could not create the PDF. Please try again.',
       printCv: 'Print View',
-      versionLabel: 'Version',
-      publishedLabel: 'Published',
-      noPdfTitle: 'PDF version not published yet',
-      noPdfBody:
-        'An official PDF for this language has not been uploaded in Admin yet. You can still review the structured online CV below or use Print View.',
-      previewTitle: 'Structured CV Overview',
     },
     footer: {
       navigation: 'LINKS',
@@ -827,16 +820,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       eyebrow: 'Hồ sơ năng lực',
       heading: 'CV Trực tuyến — Trần Ngọc Minh',
       subheading:
-        'Chuyển đổi phiên bản tiếng Anh / tiếng Việt, xem thông tin cấu trúc hoặc tải bản PDF chính thức.',
+        'Xem CV bằng tiếng Anh hoặc tiếng Việt và tải phiên bản mới nhất dưới dạng PDF.',
       selectLanguage: 'Ngôn ngữ CV',
       downloadPdf: 'Tải xuống PDF',
+      downloadingPdf: 'Đang tạo PDF...',
+      downloadFailed: 'Không thể tạo tệp PDF. Vui lòng thử lại.',
       printCv: 'Chế độ in',
-      versionLabel: 'Phiên bản',
-      publishedLabel: 'Công bố',
-      noPdfTitle: 'Chưa công bố tệp PDF cho ngôn ngữ này',
-      noPdfBody:
-        'Bản PDF chính thức cho ngôn ngữ đang chọn chưa được tải lên từ trang Quản trị. Bạn vẫn có thể xem bản CV trực tuyến bên dưới hoặc in trực tiếp.',
-      previewTitle: 'Bản CV cấu trúc trực tuyến',
     },
     footer: {
       navigation: 'Điều hướng',

@@ -238,6 +238,10 @@ export const apiClient = {
     if (USE_MOCK_API) return mockAdapter.recordCvDownload(locale);
     return { downloadUrl: buildUrl('/cv/' + locale + '/download') };
   },
+  recordGeneratedCvDownload(locale: Locale) {
+    if (USE_MOCK_API) return Promise.resolve();
+    return request<void>('/cv/' + locale + '/generated-download', { method: 'POST' });
+  },
   getGitHubActivity() {
     return USE_MOCK_API ? mockAdapter.getGitHubActivity() : request<GitHubActivityData>('/github');
   },

@@ -110,13 +110,13 @@ export function buildAnalytics(db: Database, config: Config, auth: Auth, setting
     }
     setVisitCookie(res, sessionId);
   }
-  async function recordDownload(req: Request, id: string, lang: 'en' | 'vi') {
-    if (req.method !== 'GET' || !await eligible(req)) return undefined;
+  async function recordDownload(req: Request, id: string | null, lang: 'en' | 'vi') {
+    if (req.method !== (id === null ? 'POST' : 'GET') || !await eligible(req)) return undefined;
     const sessionId = await current(req);
     return async () => {
       await db.insert(analytics).values({
         id: randomUUID(), eventType: 'cv_download', sessionId, entityId: id, locale: lang, route: '/resume',
-        dedupeKey: sessionId ? sha256('cv:' + sessionId + ':' + id + ':' + Math.floor(Date.now() / 30_000)) : null,
+        dedupeKey: sessionId ? sha256('cv:' + sessionId + ':' + (id ?? 'generated:' + lang) + ':' + Math.floor(Date.now() / 30_000)) : null,
       }).onDuplicateKeyUpdate({ set: { id: sql`${analytics.id}` } });
     };
   }
