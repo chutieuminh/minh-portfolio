@@ -35,6 +35,8 @@ Cần Docker Engine, Docker Compose v2, Bash, Python 3 (kiểm tra archive trong
 
 Workflow [Portfolio CI and release](../.github/workflows/portfolio.yml) chạy lint, typecheck, test, audit và build trên Linux. Khi push vào `main` hoặc chạy thủ công với `deploy=true` trên `main`, workflow gửi bản build tới tài khoản `portfolio-deploy` qua SSH cổng `24700`. Đặt khóa riêng của tài khoản này vào secret `PORTFOLIO_DEPLOY_KEY` và khóa máy chủ đã xác thực vào biến `PORTFOLIO_KNOWN_HOSTS` trong môi trường `production`.
 
+Để cập nhật giao diện hoặc chức năng từ Fork, commit và push lên `main`, sau đó theo dõi hai job `verify` và `deploy` trong tab Actions của GitHub. Dữ liệu đã lưu qua trang Admin và các media đã tải lên tiếp tục được sử dụng từ MySQL và thư mục upload trên VPS.
+
 Trên VPS đang dùng, tài khoản deploy chỉ chạy [script nhận release](../deploy/scripts/receive-vps-release.sh) và chỉ có quyền khởi động lại hai service systemd của portfolio. Script đưa bản build vào `/opt/minh-portfolio/releases`, chuyển symlink `/opt/minh-portfolio/live/current`, rồi kiểm tra trang chủ và API qua HTTPS. Nếu kiểm tra lỗi, script chuyển lại release trước. Cấu hình Nginx, MySQL, dữ liệu tải lên và dịch vụ Hải Premium nằm ngoài phạm vi cập nhật.
 
 Release có thay đổi migration cần được sao lưu, kiểm tra và migrate riêng trên database portfolio. Sau khi migrate thành công, cập nhật `/opt/minh-portfolio/approved-migrations` bằng bộ migration đã áp dụng rồi chạy lại workflow. Nếu cập nhật script nhận release, quản trị viên cần cài bản mới vào `/usr/local/libexec/minh-portfolio-deploy`.
