@@ -309,22 +309,25 @@ export function HomeClient() {
         {/* The portrait has transparent space above the head. */}
         <div
           ref={portraitRef}
-          className="pointer-events-none absolute inset-y-0 left-1/2 z-20 flex w-[360px] max-w-[92vw] -translate-x-1/2 items-end justify-center sm:w-[480px] md:w-[580px] lg:w-[640px]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 top-12 z-10 flex items-end justify-center sm:inset-y-0 sm:left-1/2 sm:right-auto sm:w-[480px] sm:max-w-[92vw] sm:-translate-x-1/2 md:w-[580px] lg:w-[640px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/hero-portrait-cutout.png?v=2"
             alt={profile.fullName}
-            className="block h-auto max-h-full w-auto max-w-full object-contain brightness-[1.11] contrast-[1.03]"
+            className="block h-[96%] max-h-full w-auto max-w-none object-contain object-bottom brightness-[1.11] contrast-[1.03] sm:h-auto sm:max-w-full"
           />
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#050505] to-transparent sm:h-16" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#050505] via-[#050505]/70 to-transparent sm:h-16 sm:via-transparent"
+          />
         </div>
 
-        <div className="relative flex min-h-[580px] w-full flex-col justify-end px-4 pb-6 pt-[var(--header-height)] sm:min-h-[720px] sm:px-8 sm:pb-8 md:min-h-[780px] md:px-12 md:pb-10">
-          <div className="mt-auto mb-4 flex w-full flex-col items-center justify-end pt-48 sm:mb-6 sm:pt-56 md:pt-64">
+        <div className="relative flex min-h-[min(86svh,600px)] w-full flex-col justify-end px-4 pb-7 pt-[var(--header-height)] sm:min-h-[720px] sm:px-8 sm:pb-8 md:min-h-[780px] md:px-12 md:pb-10">
+          <div className="mt-auto mb-3.5 flex w-full flex-col items-center justify-end pt-40 sm:mb-6 sm:pt-56 md:pt-64">
             <h1
               ref={heroTitleRef}
-              className="relative z-10 w-full select-none text-center uppercase leading-[0.86] tracking-[-0.01em] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.8)]"
+              className="relative z-20 w-full select-none text-center uppercase leading-[0.86] tracking-[-0.01em] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.8)]"
               style={{ fontFamily: 'var(--font-poster), var(--font-display), sans-serif' }}
             >
               <span className="block overflow-hidden py-2 sm:py-3">
@@ -339,9 +342,11 @@ export function HomeClient() {
             {/* Flanking Captions under giant text */}
             <div
               data-hero-meta
-              className="relative z-30 mx-auto mt-4 flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 text-center text-xs font-medium text-white/85 sm:mt-7 sm:flex-row sm:text-left sm:text-sm"
+              className="relative z-30 mx-auto mt-3.5 flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 text-center text-xs font-medium text-white/85 sm:mt-7 sm:flex-row sm:text-left sm:text-sm"
             >
-              <span className="min-h-[2.25rem] sm:min-h-0">{localize(profile.headline)}</span>
+              <span className="max-w-[30ch] text-balance leading-relaxed sm:max-w-none sm:leading-normal">
+                {localize(profile.headline)}
+              </span>
               {heroSocials.length > 0 && (
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
                   {heroSocials.map((social) => (
@@ -367,11 +372,11 @@ export function HomeClient() {
             data-hero-meta
             className="relative z-30 mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 pt-2 text-xs sm:flex-row sm:gap-4 sm:pt-6"
           >
-            <div className="flex w-full items-center justify-center gap-1.5 sm:w-auto sm:justify-start sm:gap-2.5">
+            <div className="flex w-full flex-nowrap items-center justify-center gap-1.5 sm:w-auto sm:justify-start sm:gap-2.5">
               <MagneticButton>
                 <Link
                   href="/projects"
-                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-sm bg-white px-3 text-[11px] font-semibold text-black transition-opacity hover:opacity-90 sm:gap-2 sm:px-5 sm:text-xs"
+                  className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-sm bg-white px-2.5 text-[11px] font-semibold text-black transition-opacity hover:opacity-90 sm:gap-2 sm:px-5 sm:text-xs"
                 >
                   <span>{t.common.viewProjects}</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
@@ -380,7 +385,7 @@ export function HomeClient() {
               <MagneticButton>
                 <Link
                   href="/contact"
-                  className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-sm border border-white/25 bg-black/60 px-3 text-[11px] font-medium text-white backdrop-blur-sm transition-colors hover:border-white/50 hover:bg-black/75 sm:gap-2 sm:px-4 sm:text-xs"
+                  className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-sm border border-white/25 bg-black/60 px-2.5 text-[11px] font-medium text-white backdrop-blur-sm transition-colors hover:border-white/50 hover:bg-black/75 sm:gap-2 sm:px-4 sm:text-xs"
                 >
                   <span>{t.common.contactMe}</span>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
