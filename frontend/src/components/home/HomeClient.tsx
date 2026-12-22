@@ -347,8 +347,11 @@ export function HomeClient() {
           <div className="mt-auto mb-3.5 flex w-full flex-col items-center justify-end pt-40 sm:mb-6 sm:pt-56 md:pt-64">
             <h1
               ref={heroTitleRef}
-              className="relative z-20 w-full select-none text-center uppercase leading-[0.86] tracking-[-0.01em] text-white drop-shadow-[0_8px_32px_rgba(0,0,0,0.8)]"
-              style={{ fontFamily: 'var(--font-poster), var(--font-display), sans-serif' }}
+              className="relative z-20 w-full select-none text-center uppercase leading-[0.86] tracking-[-0.01em] text-white"
+              style={{
+                fontFamily: 'var(--font-poster), var(--font-display), sans-serif',
+                textShadow: '0 8px 24px rgba(0, 0, 0, 0.75)',
+              }}
             >
               <span className="block overflow-hidden py-2 sm:py-3">
                 <span data-hero-line className="block">
@@ -376,7 +379,7 @@ export function HomeClient() {
                       title={social.title ?? social.label}
                       target={social.external ? '_blank' : undefined}
                       rel={social.external ? 'noreferrer' : undefined}
-                      className="inline-flex items-center gap-1 rounded-sm border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[11px] text-white/80 backdrop-blur-sm transition-colors hover:border-white/45 hover:text-white"
+                      className="inline-flex items-center gap-1 rounded-sm border border-white/15 bg-black/75 px-2.5 py-1 font-mono text-[11px] text-white/80 transition-colors hover:border-white/45 hover:text-white"
                     >
                       <span>{social.label}</span>
                       <ArrowUpRight className="h-3 w-3 opacity-70" />
@@ -405,7 +408,7 @@ export function HomeClient() {
               <MagneticButton>
                 <Link
                   href="/contact"
-                  className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-sm border border-white/25 bg-black/60 px-2.5 text-[11px] font-medium text-white backdrop-blur-sm transition-colors hover:border-white/50 hover:bg-black/75 sm:gap-2 sm:px-4 sm:text-xs"
+                  className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-sm border border-white/25 bg-black/75 px-2.5 text-[11px] font-medium text-white transition-colors hover:border-white/50 hover:bg-black/90 sm:gap-2 sm:px-4 sm:text-xs"
                 >
                   <span>{t.common.contactMe}</span>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
@@ -413,7 +416,7 @@ export function HomeClient() {
               </MagneticButton>
               <Link
                 href="/resume"
-                className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-sm border border-white/15 bg-black/60 px-2.5 font-mono text-[10px] uppercase tracking-wider text-white/80 backdrop-blur-sm transition-colors hover:border-white/40 hover:text-white sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
+                className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-sm border border-white/15 bg-black/75 px-2.5 font-mono text-[10px] uppercase tracking-wider text-white/80 transition-colors hover:border-white/40 hover:text-white sm:gap-1.5 sm:px-3.5 sm:text-[11px]"
               >
                 <span>{t.nav.downloadCv}</span>
                 <ArrowDown className="h-3 w-3 shrink-0" />

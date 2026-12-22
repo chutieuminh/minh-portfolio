@@ -10,6 +10,7 @@ export function ensureGsapPlugins(): void {
   if (typeof window === 'undefined' || registered) return;
   gsap.registerPlugin(ScrollTrigger, Flip);
   gsap.config({ force3D: true, nullTargetWarn: false });
+  ScrollTrigger.config({ ignoreMobileResize: true });
   registered = true;
 }
 

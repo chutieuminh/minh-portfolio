@@ -151,7 +151,7 @@ export function Header({ settings }: { settings?: PublicSettings | null }) {
   return (
     <header
       className={cn(
-        'no-print top-0 z-40 w-full transition-all duration-300',
+        'no-print top-0 z-40 w-full transition-[background-color,border-color,color,box-shadow] duration-200',
         isHome ? 'fixed left-0 right-0' : 'sticky',
         overDarkHero
           ? 'border-b border-transparent bg-gradient-to-b from-black/55 to-transparent text-white'

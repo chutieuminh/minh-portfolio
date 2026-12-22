@@ -31,7 +31,7 @@ export function BackToTopButton() {
       aria-label={locale === 'vi' ? 'Lên đầu trang' : 'Back to top'}
       title={locale === 'vi' ? 'Lên đầu trang' : 'Back to top'}
       className={cn(
-        'no-print fixed bottom-5 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-border-strong bg-bg-inverse text-fg-inverse shadow-md transition-all duration-300 hover:scale-105 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-primary sm:bottom-7 sm:right-7',
+        'no-print fixed bottom-5 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-border-strong bg-bg-inverse text-fg-inverse shadow-md transition-[opacity,transform] duration-200 hover:scale-105 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-primary sm:bottom-7 sm:right-7',
         visible
           ? 'pointer-events-auto translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-3 opacity-0',

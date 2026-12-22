@@ -53,7 +53,7 @@ export function AdminShell({
   }, [hasPersistentShell, router]);
 
   const renderHeader = (onOpenMenu: () => void) => (
-    <header className="sticky top-0 z-30 border-b border-border-subtle bg-bg-primary/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-border-subtle bg-bg-primary">
       <div className="flex min-h-16 items-center justify-between gap-3 px-4 py-2.5 md:px-8">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <button
