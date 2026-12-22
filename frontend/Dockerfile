@@ -4,7 +4,7 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_BASE_URL=/api/v1 NEXT_PUBLIC_USE_MOCK_API=false
-ARG NEXT_PUBLIC_SITE_URL=https://tranngocminh.com
+ARG NEXT_PUBLIC_SITE_URL=https://tranngocminh.io.vn
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN mkdir -p public && npm run build
 

@@ -5,6 +5,7 @@ const optional = z.preprocess(value => value === '' ? undefined : value, z.strin
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  BIND_HOST: z.string().refine(host => isIP(host) !== 0).default('0.0.0.0'),
   DATABASE_URL: z.url({ protocol: /^mysql$/ }),
   SITE_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3001'),
   CORS_ORIGINS: optional,

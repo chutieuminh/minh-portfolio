@@ -11,7 +11,7 @@ Cần Docker Engine, Docker Compose v2, Bash, Python 3 (kiểm tra archive trong
 
    ```bash
    docker build -t portfolio-backend:local backend
-   docker build --build-arg NEXT_PUBLIC_SITE_URL=https://tranngocminh.com -t portfolio-frontend:local frontend
+   docker build --build-arg NEXT_PUBLIC_SITE_URL=https://tranngocminh.io.vn -t portfolio-frontend:local frontend
    docker compose config --quiet
    docker compose up -d --wait mysql
    docker compose --profile ops run --rm migrate

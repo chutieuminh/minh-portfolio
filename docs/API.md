@@ -28,7 +28,7 @@ Ví dụ yêu cầu liên hệ:
 
 ```http
 POST /api/v1/inquiries
-Origin: https://tranngocminh.com
+Origin: https://tranngocminh.io.vn
 Content-Type: application/json
 Idempotency-Key: 3d1aab61-9aaf-465c-b65c-9b58634f9dfc
 

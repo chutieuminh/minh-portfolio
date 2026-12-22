@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api/client';
-import { UPLOAD_CONSTRAINTS } from '@/lib/api/config';
+import { SITE_URL, UPLOAD_CONSTRAINTS } from '@/lib/api/config';
 import { useI18n } from '@/lib/i18n/context';
 import type { InquiryType, ServiceItem } from '@/types/domain';
 import { cn } from '@/lib/cn';
@@ -71,7 +71,7 @@ export function ContactClient({
   const initialServiceId = searchParams.get('service') ?? '';
   const { locale, t, localize } = useI18n();
   const displayEmail = contactEmail || 'contact@tranngocminh.com';
-  const displayDomain = domain || 'tranngocminh.com';
+  const displayDomain = domain || new URL(SITE_URL).hostname;
   const inquirySchema = useMemo(() => buildInquirySchema(locale), [locale]);
 
   const [services, setServices] = useState<ServiceItem[]>([]);

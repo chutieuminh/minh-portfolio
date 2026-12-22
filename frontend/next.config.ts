@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { SITE_URL } from './src/lib/api/config';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -14,7 +15,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'tranngocminh.com',
+        hostname: new URL(SITE_URL).hostname,
       },
       {
         protocol: 'https',

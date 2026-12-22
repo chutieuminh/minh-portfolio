@@ -1,4 +1,4 @@
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://tranngocminh.com';
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://tranngocminh.io.vn';
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';

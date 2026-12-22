@@ -15,7 +15,7 @@ try {
   }, app);
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(config.PORT, '0.0.0.0', resolve);
+    server.listen(config.PORT, config.BIND_HOST, resolve);
   });
   logger.info({ port: config.PORT }, 'server_listening');
   const stopJobs = startJobs(db, config, media, notifications.processOne);
